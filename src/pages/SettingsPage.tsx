@@ -181,9 +181,64 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
           >
             <div className="text-xs font-bold text-black">FIXED PREMIUM</div>
             <p className="mt-1 text-xs text-neutral-600">
-              Automatically buys maximum affordable whole lots within the configured Capital Used %
-              cap. Never rounds upward.
+              Strictly uses only the exact % of available fund configured below (including statutory
+              charges). Buys maximum affordable whole lots — never rounds upward, never exceeds cap.
             </p>
+            {form.allocationMode === 'FIXED_PREMIUM' && (
+              <div className="mt-3 space-y-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-neutral-700">
+                      % of Fund to Use (Strict Cap)
+                    </label>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={0.1}
+                        max={100}
+                        step={0.5}
+                        disabled={form.sessionLocked}
+                        value={form.capitalPercent}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
+                          })
+                        }
+                        className="w-28 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-black"
+                      />
+                      <span className="text-xs font-semibold text-neutral-700">%</span>
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-sky-200/80 bg-sky-50/70 px-3 py-1.5 text-xs">
+                    <div className="text-[10px] text-neutral-600">Exact Max Premium Budget</div>
+                    <div className="font-bold text-black">
+                      {formatInr(
+                        (Number(data.broker.availableMargin || 0) * Number(form.capitalPercent || 0)) /
+                          100
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[10, 20, 25, 30, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      disabled={form.sessionLocked}
+                      onClick={() => setForm({ ...form, capitalPercent: pct })}
+                      className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                        Number(form.capitalPercent) === pct
+                          ? 'border-sky-600 bg-sky-100 text-black'
+                          : 'border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </button>
         </div>
       </div>
@@ -214,16 +269,22 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="sky-card-white-inner p-3.5">
             <label className="block text-xs font-semibold text-black">
-              Capital Used Per Trade (%)
+              Capital Used Per Trade (%) — Strict Cap
             </label>
             <input
               type="number"
-              min={1}
+              min={0.1}
               max={100}
-              step={1}
+              step={0.5}
+              disabled={form.sessionLocked}
               value={form.capitalPercent}
-              onChange={(e) => setForm({ ...form, capitalPercent: Number(e.target.value) })}
-              className="mt-1.5 w-36 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
+                })
+              }
+              className="mt-1.5 w-36 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black disabled:opacity-60"
             />
           </div>
 
