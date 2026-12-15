@@ -137,6 +137,33 @@ export function App() {
 
   const { wsConnected } = useLiveSocket(handleWsEvent);
 
+  // Instant resync whenever WS reconnects or browser tab wakes up, plus 5s HTTP fallback when WS is offline (slow/flaky internet)
+  useEffect(() => {
+    if (wsConnected) {
+      void fetchDashboard();
+      return;
+    }
+    const fallbackTimer = window.setInterval(() => {
+      void fetchDashboard();
+    }, 5_000);
+    return () => window.clearInterval(fallbackTimer);
+  }, [wsConnected, fetchDashboard]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchDashboard();
+      }
+    };
+    const onOnline = () => void fetchDashboard();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [fetchDashboard]);
+
   const modeLabel =
     dashboard?.tradingMode === 'LIVE_MANUAL' ? 'MODE: LIVE MANUAL' : 'MODE: LIVE AUTO';
   const zebuStatus = dashboard?.zebuStatus ?? 'DISCONNECTED';
