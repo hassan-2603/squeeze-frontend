@@ -152,19 +152,41 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
               lots if capital is insufficient.
             </p>
             {form.allocationMode === 'FIXED_LOTS' && (
-              <div className="mt-3" onClick={(e) => e.stopPropagation()}>
-                <label className="block text-[11px] font-medium text-neutral-700">
-                  Fixed Lots Per Strike
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  disabled={form.sessionLocked}
-                  value={form.fixedLots}
-                  onChange={(e) => setForm({ ...form, fixedLots: Number(e.target.value) })}
-                  className="mt-1 w-32 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
-                />
+              <div className="mt-3 flex flex-wrap gap-3" onClick={(e) => e.stopPropagation()}>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-700">
+                    Fixed Lots Per Strike
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    disabled={form.sessionLocked}
+                    value={form.fixedLots}
+                    onChange={(e) => setForm({ ...form, fixedLots: Number(e.target.value) })}
+                    className="mt-1 w-28 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-neutral-700">
+                    Max Capital Cap (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0.1}
+                    max={100}
+                    step={0.5}
+                    disabled={form.sessionLocked}
+                    value={form.capitalPercent}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
+                      })
+                    }
+                    className="mt-1 w-28 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
+                  />
+                </div>
               </div>
             )}
           </button>
@@ -267,25 +289,29 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="sky-card-white-inner p-3.5">
-            <label className="block text-xs font-semibold text-black">
-              Capital Used Per Trade (%) — Strict Cap
-            </label>
-            <input
-              type="number"
-              min={0.1}
-              max={100}
-              step={0.5}
-              disabled={form.sessionLocked}
-              value={form.capitalPercent}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
-                })
-              }
-              className="mt-1.5 w-36 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black disabled:opacity-60"
-            />
+          <div className="sky-card-white-inner p-3.5 text-xs">
+            <div className="font-semibold text-black">Equal Per-Strike Budget Summary</div>
+            <div className="mt-2 space-y-1 text-neutral-700">
+              <div>
+                Active Cap (from Section A):{' '}
+                <strong className="text-black">{form.capitalPercent}%</strong> (
+                {formatInr(
+                  (Number(data.broker.availableMargin || 0) * Number(form.capitalPercent || 0)) / 100
+                )}
+                )
+              </div>
+              <div>
+                Per-Strike Equal Rupee Cap ({form.multiStrikeEnabled ? form.strikeCount : 1}{' '}
+                {(form.multiStrikeEnabled ? form.strikeCount : 1) === 1 ? 'strike' : 'strikes'}):{' '}
+                <strong className="text-black">
+                  {formatInr(
+                    ((Number(data.broker.availableMargin || 0) * Number(form.capitalPercent || 0)) /
+                      100) /
+                      (form.multiStrikeEnabled ? form.strikeCount : 1)
+                  )}
+                </strong>
+              </div>
+            </div>
           </div>
 
           <div className="sky-card-white-inner p-3.5">
