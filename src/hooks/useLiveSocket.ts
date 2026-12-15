@@ -25,7 +25,8 @@ export function useLiveSocket(onEvent: (event: WsEvent) => void) {
 
     const connect = () => {
       if (unmounted) return;
-      const configuredWs = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
+      const rawWs = (import.meta.env.VITE_WS_URL as string | undefined)?.trim().replace(/\/+$/, '');
+      const configuredWs = rawWs ? (rawWs.endsWith('/ws') ? rawWs : `${rawWs}/ws`) : '';
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = configuredWs || `${protocol}//${window.location.host}/ws`;
       ws = new WebSocket(url);
