@@ -307,20 +307,14 @@ export interface AllocationPreviewResponse {
   }>;
 }
 
-export interface ZebuAccountResponse {
-  status: 'CONNECTED' | 'DISCONNECTED' | 'AUTHENTICATION_REQUIRED';
-  account: {
-    clientId: string;
-    accountId: string;
-    clientName: string | null;
-    exchanges: string[];
-    productTypes: string[];
-    cash: string;
-    payin: string;
-    brkcollamt: string;
-    marginused: string;
-    availableMargin: string;
-    lastVerifiedAt: string | null;
-    lastMarginSyncAt: string | null;
-  } | null;
+export interface BrokerStatusResponse {
+  broker_name: string;
+  client_id: string | null;
+  user_id_masked: string | null;
+  vendor_code: string | null;
+  masked_base_key: string | null;
+  is_connected: boolean;
+  ws_connected: boolean;
+  last_login_at: string | null;
+  expires_at: string | null;
 }
