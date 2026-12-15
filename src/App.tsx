@@ -21,7 +21,10 @@ const TABS: Array<{ id: TabId; label: string }> = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabId>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('zebu_code') || params.get('code') ? 'zebu' : 'dashboard';
+  });
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [serverClock, setServerClock] = useState<string>('--:--:-- IST');
   const [ordersRefreshSignal, setOrdersRefreshSignal] = useState(0);

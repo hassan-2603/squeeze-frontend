@@ -157,7 +157,7 @@ export function StrategyPage() {
         <div className="sky-card p-5 space-y-4">
           <div>
             <h2 className="text-sm font-semibold text-black">
-              Historical Reference Report & Every-Trade Ledger (`PnL_Dashboard_Nov2026.html`)
+              Historical Reference Report & Every-Trade Ledger (PnL_Dashboard_Nov2026.html)
             </h2>
             <p className="text-xs text-neutral-600">
               Read-only 196-trade historical validation fixture (1 lot = 20 qty reference). Live
