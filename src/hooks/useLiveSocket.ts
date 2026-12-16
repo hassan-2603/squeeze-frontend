@@ -26,7 +26,14 @@ export function useLiveSocket(onEvent: (event: WsEvent) => void) {
     const connect = () => {
       if (unmounted) return;
       const rawWs = (import.meta.env.VITE_WS_URL as string | undefined)?.trim().replace(/\/+$/, '');
-      const configuredWs = rawWs ? (rawWs.endsWith('/ws') ? rawWs : `${rawWs}/ws`) : '';
+      let configuredWs = rawWs ? (rawWs.endsWith('/ws') ? rawWs : `${rawWs}/ws`) : '';
+      if (!configuredWs) {
+        const rawApi = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
+        if (rawApi && /^https?:\/\//i.test(rawApi)) {
+          const apiOrigin = new URL(rawApi).origin;
+          configuredWs = `${apiOrigin.replace(/^http/i, 'ws')}/ws`;
+        }
+      }
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = configuredWs || `${protocol}//${window.location.host}/ws`;
       ws = new WebSocket(url);
