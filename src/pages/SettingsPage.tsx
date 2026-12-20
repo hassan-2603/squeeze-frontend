@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api, formatInr } from '../api';
-import { AllocationPreviewResponse, SettingsResponse } from '../types';
+import {
+  AllocationPreviewResponse,
+  ManagedStrategyId,
+  PerStrategyConfig,
+  SettingsResponse,
+} from '../types';
 
 const STRIKE_PATTERN_LABELS: Record<number, string> = {
   1: '1 ATM',
@@ -15,6 +20,7 @@ const STRIKE_PATTERN_LABELS: Record<number, string> = {
 export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [form, setForm] = useState<SettingsResponse['config'] | null>(null);
+  const [previewStrategy, setPreviewStrategy] = useState<ManagedStrategyId>('SENSEX_SQUEEZE');
   const [previewDir, setPreviewDir] = useState<'CE' | 'PE'>('CE');
   const [preview, setPreview] = useState<AllocationPreviewResponse | null>(null);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
@@ -32,17 +38,57 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
     void loadSettings();
   }, []);
 
-  const loadPreview = async (dir: 'CE' | 'PE') => {
+  const loadPreview = async (dir: 'CE' | 'PE', sid: ManagedStrategyId = previewStrategy) => {
     setPreviewErr(null);
     try {
       const res = await api.get<AllocationPreviewResponse>(
-        `/settings/allocation-preview?direction=${dir}`
+        `/settings/allocation-preview?direction=${dir}&strategyId=${sid}`
       );
       setPreview(res);
     } catch (err) {
       setPreview(null);
       setPreviewErr(err instanceof Error ? err.message : 'Unable to fetch live preview.');
     }
+  };
+
+  const getStratCfg = (sid: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY'): PerStrategyConfig => {
+    return (
+      form?.strategyConfigs?.[sid] ?? {
+        enabled: false,
+        allocationMode: 'FIXED_PREMIUM',
+        fixedLots: 1,
+        capitalPercent: 10,
+        strikeCount: 1,
+      }
+    );
+  };
+
+  const updateStratCfg = (
+    sid: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY',
+    patch: Partial<PerStrategyConfig>
+  ) => {
+    if (!form) return;
+    const currentAll = form.strategyConfigs ?? {
+      SENSEX_SQUEEZE: {
+        enabled: true,
+        allocationMode: form.allocationMode,
+        fixedLots: form.fixedLots,
+        capitalPercent: form.capitalPercent,
+        strikeCount: form.multiStrikeEnabled ? form.strikeCount : 1,
+      },
+      SENSEX_EXPIRY: getStratCfg('SENSEX_EXPIRY'),
+      NIFTY_INTRADAY: getStratCfg('NIFTY_INTRADAY'),
+    };
+    setForm({
+      ...form,
+      strategyConfigs: {
+        ...currentAll,
+        [sid]: {
+          ...currentAll[sid],
+          ...patch,
+        },
+      },
+    });
   };
 
   const handleSave = async () => {
@@ -61,10 +107,21 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         underlyingSymbol: form.underlyingSymbol,
         confirmedLotSize: Number(form.confirmedLotSize),
         entryBufferPercent: Number(form.entryBufferPercent),
+        strategyConfigs: {
+          SENSEX_SQUEEZE: {
+            enabled: form.strategyConfigs?.SENSEX_SQUEEZE?.enabled ?? true,
+            allocationMode: form.allocationMode,
+            fixedLots: Number(form.fixedLots),
+            capitalPercent: Number(form.capitalPercent),
+            strikeCount: Number(form.multiStrikeEnabled ? form.strikeCount : 1),
+          },
+          SENSEX_EXPIRY: getStratCfg('SENSEX_EXPIRY'),
+          NIFTY_INTRADAY: getStratCfg('NIFTY_INTRADAY'),
+        },
       });
       await loadSettings();
       onConfigSaved();
-      setFeedback({ type: 'ok', text: 'Settings persisted to PostgreSQL.' });
+      setFeedback({ type: 'ok', text: 'All strategy settings persisted to PostgreSQL.' });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -348,7 +405,16 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                 Uses real Zebu MYNT balance and live option quotes
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={previewStrategy}
+                onChange={(e) => setPreviewStrategy(e.target.value as ManagedStrategyId)}
+                className="rounded-md border border-sky-200 bg-white px-2.5 py-1 text-xs text-black"
+              >
+                <option value="SENSEX_SQUEEZE">SENSEX Squeeze</option>
+                <option value="SENSEX_EXPIRY">SENSEX Expiry</option>
+                <option value="NIFTY_INTRADAY">NIFTY Intraday</option>
+              </select>
               <select
                 value={previewDir}
                 onChange={(e) => setPreviewDir(e.target.value as 'CE' | 'PE')}
@@ -359,7 +425,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
               </select>
               <button
                 type="button"
-                onClick={() => void loadPreview(previewDir)}
+                onClick={() => void loadPreview(previewDir, previewStrategy)}
                 className="rounded-md border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-semibold text-black hover:bg-sky-100"
               >
                 Refresh Live Preview
@@ -496,10 +562,166 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
             onClick={() => void handleSave()}
             className="rounded-md border border-sky-700 bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-sky-50 disabled:opacity-50"
           >
-            {saving ? 'Saving to PostgreSQL...' : 'Save Settings'}
+            {saving ? 'Saving to PostgreSQL...' : 'Save All Settings'}
           </button>
         </div>
       </div>
+
+      {/* SECTION D & E – Additional Strategies (% of Margin + Strike Count) */}
+      {(
+        [
+          {
+            id: 'SENSEX_EXPIRY' as const,
+            title: 'Section D — SENSEX Intraday (Expiry Days Only)',
+            desc: 'Expiry days only • 09:16–14:00 Prev High/Low breakout • 20% SL • +50% Breakeven • No Target • 15:15 Exit',
+          },
+          {
+            id: 'NIFTY_INTRADAY' as const,
+            title: 'Section E — NIFTY Intraday (Every Day)',
+            desc: 'Every day • 11:30 IST ±0.2% vs 09:15 Open • 20% SL • +50% Breakeven • +200% Target • 15:15 Exit',
+          },
+        ] as const
+      ).map((item) => {
+        const cfg = getStratCfg(item.id);
+        const liveAvail = Number(data.broker.availableMargin || 0);
+        const exactBudget = (liveAvail * cfg.capitalPercent) / 100;
+        return (
+          <div key={item.id} className="sky-card p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-black">{item.title}</h2>
+                <p className="text-xs text-neutral-600">{item.desc}</p>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-black">
+                <input
+                  type="checkbox"
+                  checked={cfg.enabled}
+                  disabled={form.sessionLocked}
+                  onChange={(e) => updateStratCfg(item.id, { enabled: e.target.checked })}
+                  className="h-4 w-4 rounded border-sky-300"
+                />
+                <span>{cfg.enabled ? 'ENABLED' : 'DISABLED'}</span>
+              </label>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {/* % of Margin */}
+              <div className="sky-card-white-inner p-3.5">
+                <label className="block text-xs font-semibold text-black">
+                  % of Margin to Use (Strict Cap)
+                </label>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={0.1}
+                    max={100}
+                    step={0.5}
+                    disabled={form.sessionLocked}
+                    value={cfg.capitalPercent}
+                    onChange={(e) =>
+                      updateStratCfg(item.id, {
+                        capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value) || 0.1)),
+                      })
+                    }
+                    className="w-24 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-60"
+                  />
+                  <span className="text-xs text-neutral-600">
+                    = <strong className="text-black">{formatInr(exactBudget.toFixed(2))}</strong>
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {[5, 10, 20, 25, 50, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      disabled={form.sessionLocked}
+                      onClick={() => updateStratCfg(item.id, { capitalPercent: pct })}
+                      className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
+                        cfg.capitalPercent === pct
+                          ? 'border-sky-600 bg-sky-50 text-black'
+                          : 'border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
+                      } disabled:opacity-50`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Allocation Mode */}
+              <div className="sky-card-white-inner p-3.5">
+                <label className="block text-xs font-semibold text-black">Allocation Mode</label>
+                <select
+                  disabled={form.sessionLocked}
+                  value={cfg.allocationMode}
+                  onChange={(e) =>
+                    updateStratCfg(item.id, {
+                      allocationMode: e.target.value as 'FIXED_PREMIUM' | 'FIXED_LOTS',
+                    })
+                  }
+                  className="mt-1.5 w-full rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black disabled:opacity-60"
+                >
+                  <option value="FIXED_PREMIUM">FIXED PREMIUM (Auto Max Whole Lots)</option>
+                  <option value="FIXED_LOTS">FIXED LOTS (Capped by %)</option>
+                </select>
+                {cfg.allocationMode === 'FIXED_LOTS' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-[11px] text-neutral-600">Fixed Lots:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      disabled={form.sessionLocked}
+                      value={cfg.fixedLots}
+                      onChange={(e) =>
+                        updateStratCfg(item.id, {
+                          fixedLots: Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                        })
+                      }
+                      className="w-20 rounded-md border border-sky-200 bg-white px-2 py-1 text-xs text-black"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Strike Count */}
+              <div className="sky-card-white-inner p-3.5">
+                <label className="block text-xs font-semibold text-black">
+                  Number of Strikes ({STRIKE_PATTERN_LABELS[cfg.strikeCount] ?? `${cfg.strikeCount} Strikes`})
+                </label>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {data.allowedStrikeCounts.map((cnt) => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      disabled={form.sessionLocked}
+                      onClick={() => updateStratCfg(item.id, { strikeCount: cnt })}
+                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                        cfg.strikeCount === cnt
+                          ? 'border-sky-600 bg-sky-50 text-black'
+                          : 'border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
+                      } disabled:opacity-50`}
+                    >
+                      {cnt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                className="rounded-md border border-sky-700 bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-sky-50 disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Save All Settings'}
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

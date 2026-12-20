@@ -68,6 +68,26 @@ export function App() {
             };
           }
 
+          if (updated.markets) {
+            if (tick.exchange === 'BSE' && tick.token === '1') {
+              updated = {
+                ...updated,
+                markets: {
+                  ...updated.markets,
+                  sensex: { ...updated.markets.sensex, ltp: tick.ltp },
+                },
+              };
+            } else if (tick.exchange === 'NSE' && tick.token === '26000') {
+              updated = {
+                ...updated,
+                markets: {
+                  ...updated.markets,
+                  nifty: { ...updated.markets.nifty, ltp: tick.ltp },
+                },
+              };
+            }
+          }
+
           let touchedPos = false;
           const nextPositions = updated.positions.map((pos) => {
             if (pos.exchange === tick.exchange && pos.token === tick.token) {
@@ -95,20 +115,60 @@ export function App() {
             };
           }
 
+          if (updated.strategies) {
+            updated = {
+              ...updated,
+              strategies: updated.strategies.map((st) => {
+                let nextSt = st;
+                if (tick.exchange === st.underlyingExchange && tick.token === st.underlyingToken) {
+                  nextSt = { ...nextSt, kpis: { ...nextSt.kpis, indexLtp: tick.ltp } };
+                }
+                if (touchedPos) {
+                  const stPos = nextPositions.filter((p) => (p.strategyId || 'SENSEX_SQUEEZE') === st.id);
+                  const stCombined = stPos.reduce((s, p) => s + Number(p.unrealizedPnl), 0);
+                  nextSt = {
+                    ...nextSt,
+                    positions: stPos,
+                    kpis: {
+                      ...nextSt.kpis,
+                      optionLtp: stPos[0]?.liveLtp ?? nextSt.kpis.optionLtp,
+                      combinedUnrealizedPnl: stCombined.toFixed(2),
+                    },
+                  };
+                }
+                return nextSt;
+              }),
+            };
+          }
+
           return updated;
         });
         return;
       }
 
       if (event.type === 'CANDLE_UPDATE' || event.type === 'CANDLE_CLOSE') {
-        const bar = event.payload as CandlePoint;
+        const bar = event.payload as CandlePoint & { exchange?: string; token?: string };
         setDashboard((prev) => {
           if (!prev) return prev;
-          const existingIdx = prev.candles.findIndex((c) => c.time === bar.time);
-          const nextCandles = [...prev.candles];
-          if (existingIdx >= 0) nextCandles[existingIdx] = bar;
-          else nextCandles.push(bar);
-          return { ...prev, candles: nextCandles };
+          const isSensex = !bar.exchange || (bar.exchange === 'BSE' && bar.token === '1');
+          const upsertBar = (list: CandlePoint[]) => {
+            const idx = list.findIndex((c) => c.time === bar.time);
+            const next = [...list];
+            if (idx >= 0) next[idx] = bar;
+            else next.push(bar);
+            return next;
+          };
+
+          return {
+            ...prev,
+            candles: isSensex ? upsertBar(prev.candles) : prev.candles,
+            strategies: prev.strategies?.map((st) => {
+              const matches =
+                (!bar.exchange && st.underlyingSymbol === 'SENSEX') ||
+                (bar.exchange === st.underlyingExchange && bar.token === st.underlyingToken);
+              return matches ? { ...st, candles: upsertBar(st.candles) } : st;
+            }),
+          };
         });
         return;
       }

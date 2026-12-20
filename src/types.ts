@@ -16,8 +16,53 @@ export interface IstClock {
   second: number;
 }
 
+export type ManagedStrategyId = 'SENSEX_SQUEEZE' | 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY';
+
+export interface PerStrategyConfig {
+  enabled: boolean;
+  allocationMode: 'FIXED_LOTS' | 'FIXED_PREMIUM';
+  fixedLots: number;
+  capitalPercent: number;
+  strikeCount: number;
+}
+
+export interface StrategyDashboardItem {
+  id: ManagedStrategyId;
+  name: string;
+  shortName: string;
+  subtitle: string;
+  exchange: string;
+  underlyingExchange: string;
+  underlyingSymbol: string;
+  underlyingToken: string;
+  enabled: boolean;
+  config: PerStrategyConfig;
+  kpis: {
+    indexLtp: string | null;
+    openingReference: string | null;
+    strategyTriggers: string;
+    strategyStatus: string;
+    positionCount: number;
+    optionEntry: string | null;
+    optionLtp: string | null;
+    initialSl: string | null;
+    activeSl: string | null;
+    targetPrice: string | null;
+    breakevenTrigger?: string | null;
+    breakevenActivated?: boolean;
+    combinedUnrealizedPnl: string;
+    realizedDailyPnl: string;
+  };
+  squeezeRange?: DashboardData['squeezeRange'];
+  levels?: Record<string, unknown> | null;
+  positions: OpenPositionItem[];
+  candles: CandlePoint[];
+  markers: ChartMarker[];
+}
+
 export interface OpenPositionItem {
   id: string;
+  strategyId?: ManagedStrategyId;
   exchange: string;
   token: string;
   tradingSymbol: string;
@@ -79,6 +124,29 @@ export interface DashboardData {
     token: string;
     ltp: string | null;
   };
+  markets?: {
+    sensex: {
+      exchange: string;
+      token: string;
+      symbol: string;
+      ltp: string | null;
+      open: string | null;
+      prevDayHigh: string | null;
+      prevDayLow: string | null;
+      isExpiryDay: boolean;
+      nearestExpiryDate: string | null;
+    };
+    nifty: {
+      exchange: string;
+      token: string;
+      symbol: string;
+      ltp: string | null;
+      open: string | null;
+      ceTrigger: string | null;
+      peTrigger: string | null;
+    };
+  };
+  strategies?: StrategyDashboardItem[];
   kpis: {
     indexLtp: string | null;
     openingReference: string | null;
@@ -270,6 +338,11 @@ export interface SettingsResponse {
     entriesEnabled: boolean;
     sessionLocked: boolean;
     strategyConfirmations: Record<string, unknown>;
+    strategyConfigs?: {
+      SENSEX_SQUEEZE: PerStrategyConfig;
+      SENSEX_EXPIRY: PerStrategyConfig;
+      NIFTY_INTRADAY: PerStrategyConfig;
+    };
   };
   broker: {
     status: string;
