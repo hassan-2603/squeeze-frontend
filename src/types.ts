@@ -26,6 +26,15 @@ export interface PerStrategyConfig {
   strikeCount: number;
 }
 
+export interface DedicatedBrokerStatus {
+  strategyId: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY';
+  broker_name: string;
+  broker_connected: boolean;
+  broker_user_id_masked: string | null;
+  available_margin: string;
+  expires_at: string | null;
+}
+
 export interface StrategyDashboardItem {
   id: ManagedStrategyId;
   name: string;
@@ -37,6 +46,11 @@ export interface StrategyDashboardItem {
   underlyingToken: string;
   enabled: boolean;
   config: PerStrategyConfig;
+  requiresDedicatedAccount?: boolean;
+  broker_connected?: boolean;
+  broker_user_id_masked?: string | null;
+  broker_available_margin?: string;
+  broker_expires_at?: string | null;
   kpis: {
     indexLtp: string | null;
     openingReference: string | null;
@@ -348,6 +362,10 @@ export interface SettingsResponse {
     status: string;
     availableMargin: string;
     lastMarginSyncAt: string | null;
+  };
+  dedicatedBrokers?: {
+    SENSEX_EXPIRY: DedicatedBrokerStatus;
+    NIFTY_INTRADAY: DedicatedBrokerStatus;
   };
   allowedStrikeCounts: number[];
 }

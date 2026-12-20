@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, formatInr, pnlColorClass } from '../api';
 import { DashboardData, ManagedStrategyId, StrategyDashboardItem } from '../types';
 import { CandlestickChart } from '../components/CandlestickChart';
+import { DedicatedBrokerBox } from '../components/DedicatedBrokerBox';
 
 interface Props {
   data: DashboardData | null;
@@ -489,6 +490,20 @@ export function DashboardPage({ data, onRefresh }: Props) {
               </div>
             </div>
           </div>
+
+          {/* Dedicated Zebu MYNT QuickAuth Account Box (ONLY for SENSEX_EXPIRY & NIFTY_INTRADAY) */}
+          {(selectedStrategy.id === 'SENSEX_EXPIRY' ||
+            selectedStrategy.id === 'NIFTY_INTRADAY') && (
+            <DedicatedBrokerBox
+              strategyId={selectedStrategy.id}
+              strategyName={selectedStrategy.shortName}
+              brokerConnected={Boolean(selectedStrategy.broker_connected)}
+              brokerUserIdMasked={selectedStrategy.broker_user_id_masked ?? null}
+              availableMargin={selectedStrategy.broker_available_margin ?? '0.00'}
+              expiresAt={selectedStrategy.broker_expires_at ?? null}
+              onChanged={onRefresh}
+            />
+          )}
 
           {/* Clean 4-Card Ocean-Teal Strategy KPI Row */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

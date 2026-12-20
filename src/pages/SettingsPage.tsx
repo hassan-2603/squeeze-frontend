@@ -6,6 +6,7 @@ import {
   PerStrategyConfig,
   SettingsResponse,
 } from '../types';
+import { DedicatedBrokerBox } from '../components/DedicatedBrokerBox';
 
 const STRIKE_PATTERN_LABELS: Record<number, string> = {
   1: '1 ATM',
@@ -583,10 +584,25 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         ] as const
       ).map((item) => {
         const cfg = getStratCfg(item.id);
-        const liveAvail = Number(data.broker.availableMargin || 0);
+        const dedBroker = data.dedicatedBrokers?.[item.id];
+        const liveAvail = Number(dedBroker?.available_margin ?? 0);
         const exactBudget = (liveAvail * cfg.capitalPercent) / 100;
         return (
-          <div key={item.id} className="sky-card p-5">
+          <div key={item.id} className="space-y-3">
+            <DedicatedBrokerBox
+              strategyId={item.id}
+              strategyName={item.id === 'SENSEX_EXPIRY' ? 'SENSEX Expiry' : 'NIFTY Intraday'}
+              brokerConnected={Boolean(dedBroker?.broker_connected)}
+              brokerUserIdMasked={dedBroker?.broker_user_id_masked ?? null}
+              availableMargin={dedBroker?.available_margin ?? '0.00'}
+              expiresAt={dedBroker?.expires_at ?? null}
+              onChanged={() => {
+                void loadSettings();
+                onConfigSaved();
+              }}
+            />
+
+            <div className="sky-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-black">{item.title}</h2>
@@ -718,6 +734,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
               >
                 {saving ? 'Saving...' : 'Save All Settings'}
               </button>
+            </div>
             </div>
           </div>
         );
