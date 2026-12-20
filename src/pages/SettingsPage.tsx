@@ -21,6 +21,11 @@ const STRIKE_PATTERN_LABELS: Record<number, string> = {
 export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [form, setForm] = useState<SettingsResponse['config'] | null>(null);
+  const [pctInputs, setPctInputs] = useState<Record<ManagedStrategyId, string>>({
+    SENSEX_SQUEEZE: '10',
+    SENSEX_EXPIRY: '10',
+    NIFTY_INTRADAY: '10',
+  });
   const [previewStrategy, setPreviewStrategy] = useState<ManagedStrategyId>('SENSEX_SQUEEZE');
   const [previewDir, setPreviewDir] = useState<'CE' | 'PE'>('CE');
   const [preview, setPreview] = useState<AllocationPreviewResponse | null>(null);
@@ -33,6 +38,11 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
     const res = await api.get<SettingsResponse>('/settings');
     setData(res);
     setForm(res.config);
+    setPctInputs({
+      SENSEX_SQUEEZE: String(res.config.capitalPercent ?? 10),
+      SENSEX_EXPIRY: String(res.config.strategyConfigs?.SENSEX_EXPIRY?.capitalPercent ?? 10),
+      NIFTY_INTRADAY: String(res.config.strategyConfigs?.NIFTY_INTRADAY?.capitalPercent ?? 10),
+    });
   };
 
   useEffect(() => {
@@ -92,15 +102,63 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
     });
   };
 
+  const handlePctInputChange = (sid: ManagedStrategyId, raw: string) => {
+    // Allow free typing of any decimal percentage (e.g. "", "7", "12.5", "33.33", "100")
+    if (raw !== '' && !/^\d{0,3}(\.\d{0,4})?$/.test(raw)) return;
+    setPctInputs((prev) => ({ ...prev, [sid]: raw }));
+    const parsed = Number(raw);
+    if (raw !== '' && Number.isFinite(parsed) && parsed > 0 && parsed <= 100) {
+      if (sid === 'SENSEX_SQUEEZE') {
+        setForm((prev) => (prev ? { ...prev, capitalPercent: parsed } : prev));
+      } else {
+        updateStratCfg(sid, { capitalPercent: parsed });
+      }
+    }
+  };
+
+  const handlePctInputBlur = (sid: ManagedStrategyId) => {
+    const parsed = Number(pctInputs[sid]);
+    const clamped = Number.isFinite(parsed) && parsed > 0 ? Math.min(100, Math.max(0.01, parsed)) : 10;
+    setPctInputs((prev) => ({ ...prev, [sid]: String(clamped) }));
+    if (sid === 'SENSEX_SQUEEZE') {
+      setForm((prev) => (prev ? { ...prev, capitalPercent: clamped } : prev));
+    } else {
+      updateStratCfg(sid, { capitalPercent: clamped });
+    }
+  };
+
+  const setPresetPct = (sid: ManagedStrategyId, pct: number) => {
+    setPctInputs((prev) => ({ ...prev, [sid]: String(pct) }));
+    if (sid === 'SENSEX_SQUEEZE') {
+      setForm((prev) => (prev ? { ...prev, capitalPercent: pct } : prev));
+    } else {
+      updateStratCfg(sid, { capitalPercent: pct });
+    }
+  };
+
   const handleSave = async () => {
     if (!form) return;
     setSaving(true);
     setFeedback(null);
+    const parsePct = (sid: ManagedStrategyId, fallback: number) => {
+      const n = Number(pctInputs[sid]);
+      if (!Number.isFinite(n) || n <= 0) return fallback;
+      return Math.min(100, Math.max(0.01, n));
+    };
+    const sqPct = parsePct('SENSEX_SQUEEZE', Number(form.capitalPercent));
+    const sxCfg = {
+      ...getStratCfg('SENSEX_EXPIRY'),
+      capitalPercent: parsePct('SENSEX_EXPIRY', getStratCfg('SENSEX_EXPIRY').capitalPercent),
+    };
+    const nfCfg = {
+      ...getStratCfg('NIFTY_INTRADAY'),
+      capitalPercent: parsePct('NIFTY_INTRADAY', getStratCfg('NIFTY_INTRADAY').capitalPercent),
+    };
     try {
       await api.put('/settings', {
         allocationMode: form.allocationMode,
         fixedLots: Number(form.fixedLots),
-        capitalPercent: Number(form.capitalPercent),
+        capitalPercent: sqPct,
         multiStrikeEnabled: form.multiStrikeEnabled,
         strikeCount: Number(form.strikeCount),
         tradingMode: form.tradingMode,
@@ -113,11 +171,11 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
             enabled: form.strategyConfigs?.SENSEX_SQUEEZE?.enabled ?? true,
             allocationMode: form.allocationMode,
             fixedLots: Number(form.fixedLots),
-            capitalPercent: Number(form.capitalPercent),
+            capitalPercent: sqPct,
             strikeCount: Number(form.multiStrikeEnabled ? form.strikeCount : 1),
           },
-          SENSEX_EXPIRY: getStratCfg('SENSEX_EXPIRY'),
-          NIFTY_INTRADAY: getStratCfg('NIFTY_INTRADAY'),
+          SENSEX_EXPIRY: sxCfg,
+          NIFTY_INTRADAY: nfCfg,
         },
       });
       await loadSettings();
@@ -230,18 +288,13 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                     Max Capital Cap (%)
                   </label>
                   <input
-                    type="number"
-                    min={0.1}
-                    max={100}
-                    step={0.5}
+                    type="text"
+                    inputMode="decimal"
                     disabled={form.sessionLocked}
-                    value={form.capitalPercent}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
-                      })
-                    }
+                    value={pctInputs.SENSEX_SQUEEZE}
+                    onChange={(e) => handlePctInputChange('SENSEX_SQUEEZE', e.target.value)}
+                    onBlur={() => handlePctInputBlur('SENSEX_SQUEEZE')}
+                    placeholder="Any % (0.01 - 100)"
                     className="mt-1 w-28 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
                   />
                 </div>
@@ -273,18 +326,13 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                     </label>
                     <div className="mt-1 flex items-center gap-1.5">
                       <input
-                        type="number"
-                        min={0.1}
-                        max={100}
-                        step={0.5}
+                        type="text"
+                        inputMode="decimal"
                         disabled={form.sessionLocked}
-                        value={form.capitalPercent}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value))),
-                          })
-                        }
+                        value={pctInputs.SENSEX_SQUEEZE}
+                        onChange={(e) => handlePctInputChange('SENSEX_SQUEEZE', e.target.value)}
+                        onBlur={() => handlePctInputBlur('SENSEX_SQUEEZE')}
+                        placeholder="Any %"
                         className="w-28 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-black"
                       />
                       <span className="text-xs font-semibold text-neutral-700">%</span>
@@ -306,7 +354,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                       key={pct}
                       type="button"
                       disabled={form.sessionLocked}
-                      onClick={() => setForm({ ...form, capitalPercent: pct })}
+                      onClick={() => setPresetPct('SENSEX_SQUEEZE', pct)}
                       className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
                         Number(form.capitalPercent) === pct
                           ? 'border-sky-600 bg-sky-100 text-black'
@@ -608,11 +656,10 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                 <h2 className="text-sm font-semibold text-black">{item.title}</h2>
                 <p className="text-xs text-neutral-600">{item.desc}</p>
               </div>
-              <label className="flex items-center gap-2 text-xs font-semibold text-black">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-black">
                 <input
                   type="checkbox"
                   checked={cfg.enabled}
-                  disabled={form.sessionLocked}
                   onChange={(e) => updateStratCfg(item.id, { enabled: e.target.checked })}
                   className="h-4 w-4 rounded border-sky-300"
                 />
@@ -624,25 +671,20 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
               {/* % of Margin */}
               <div className="sky-card-white-inner p-3.5">
                 <label className="block text-xs font-semibold text-black">
-                  % of Margin to Use (Strict Cap)
+                  % of Margin to Use (Any Value, Strict Cap)
                 </label>
                 <div className="mt-1.5 flex items-center gap-2">
                   <input
-                    type="number"
-                    min={0.1}
-                    max={100}
-                    step={0.5}
-                    disabled={form.sessionLocked}
-                    value={cfg.capitalPercent}
-                    onChange={(e) =>
-                      updateStratCfg(item.id, {
-                        capitalPercent: Math.min(100, Math.max(0.1, Number(e.target.value) || 0.1)),
-                      })
-                    }
-                    className="w-24 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-60"
+                    type="text"
+                    inputMode="decimal"
+                    value={pctInputs[item.id]}
+                    onChange={(e) => handlePctInputChange(item.id, e.target.value)}
+                    onBlur={() => handlePctInputBlur(item.id)}
+                    placeholder="Any %"
+                    className="w-24 rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-black"
                   />
                   <span className="text-xs text-neutral-600">
-                    = <strong className="text-black">{formatInr(exactBudget.toFixed(2))}</strong>
+                    % = <strong className="text-black">{formatInr(exactBudget.toFixed(2))}</strong>
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">
@@ -650,13 +692,12 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                     <button
                       key={pct}
                       type="button"
-                      disabled={form.sessionLocked}
-                      onClick={() => updateStratCfg(item.id, { capitalPercent: pct })}
+                      onClick={() => setPresetPct(item.id, pct)}
                       className={`rounded border px-2 py-0.5 text-[11px] font-medium ${
                         cfg.capitalPercent === pct
                           ? 'border-sky-600 bg-sky-50 text-black'
                           : 'border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
-                      } disabled:opacity-50`}
+                      }`}
                     >
                       {pct}%
                     </button>
@@ -668,14 +709,13 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
               <div className="sky-card-white-inner p-3.5">
                 <label className="block text-xs font-semibold text-black">Allocation Mode</label>
                 <select
-                  disabled={form.sessionLocked}
                   value={cfg.allocationMode}
                   onChange={(e) =>
                     updateStratCfg(item.id, {
                       allocationMode: e.target.value as 'FIXED_PREMIUM' | 'FIXED_LOTS',
                     })
                   }
-                  className="mt-1.5 w-full rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black disabled:opacity-60"
+                  className="mt-1.5 w-full rounded-md border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-black"
                 >
                   <option value="FIXED_PREMIUM">FIXED PREMIUM (Auto Max Whole Lots)</option>
                   <option value="FIXED_LOTS">FIXED LOTS (Capped by %)</option>
@@ -687,7 +727,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                       type="number"
                       min={1}
                       max={500}
-                      disabled={form.sessionLocked}
                       value={cfg.fixedLots}
                       onChange={(e) =>
                         updateStratCfg(item.id, {
@@ -710,13 +749,12 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                     <button
                       key={cnt}
                       type="button"
-                      disabled={form.sessionLocked}
                       onClick={() => updateStratCfg(item.id, { strikeCount: cnt })}
                       className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
                         cfg.strikeCount === cnt
                           ? 'border-sky-600 bg-sky-50 text-black'
                           : 'border-sky-200 bg-white text-neutral-700 hover:bg-sky-50'
-                      } disabled:opacity-50`}
+                      }`}
                     >
                       {cnt}
                     </button>
