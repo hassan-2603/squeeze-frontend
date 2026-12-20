@@ -43,7 +43,7 @@ export function DashboardPage({ data, onRefresh }: Props) {
 
   if (!data) {
     return (
-      <div className="sky-card p-6 text-sm text-neutral-700">
+      <div className="sky-card p-8 text-sm text-slate-600">
         Loading live dashboard telemetry...
       </div>
     );
@@ -57,57 +57,71 @@ export function DashboardPage({ data, onRefresh }: Props) {
   const overallRealized = data.kpis.realizedDailyPnl;
   const overallTotalPnl = (Number(overallUnrealized) + Number(overallRealized)).toFixed(2);
 
-  const controlsPanel = (
-    <div className="sky-card p-4">
+  return (
+    <div className="space-y-7">
+      {/* Top Strategy Switcher Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-black">Strategy Control & Safety</h2>
-          <p className="text-xs text-neutral-600">
-            Master Entries:{' '}
-            <span
-              className={
-                data.entriesEnabled
-                  ? 'font-semibold text-emerald-700'
-                  : 'font-semibold text-neutral-800'
-              }
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-sky-200/80 bg-sky-50/50 p-1">
+          <button
+            type="button"
+            onClick={() => setView('OVERVIEW')}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              view === 'OVERVIEW'
+                ? 'border border-sky-200 bg-white text-slate-900 shadow-xs'
+                : 'border border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Overview
+          </button>
+          {strategies.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setView(st.id)}
+              className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                view === st.id
+                  ? 'border border-sky-200 bg-white text-slate-900 shadow-xs'
+                  : 'border border-transparent text-slate-600 hover:text-slate-900'
+              }`}
             >
-              {data.entriesEnabled
-                ? 'ENABLED (Session Config Locked)'
-                : 'DISABLED (Config Unlocked)'}
-            </span>
-          </p>
+              <span>{st.shortName}</span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  st.enabled ? 'bg-emerald-600' : 'bg-slate-300'
+                }`}
+              />
+            </button>
+          ))}
         </div>
 
+        {/* Compact Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busyAction !== null || data.entriesEnabled}
             onClick={() => runAction('Enable Entries', () => api.post('/controls/enable-entries'))}
-            className="rounded-md border border-emerald-700 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+            className="rounded-lg border border-emerald-600/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-45"
           >
             Enable Entries
           </button>
-
           <button
             type="button"
             disabled={busyAction !== null || !data.entriesEnabled}
             onClick={() =>
               runAction('Disable New Entries', () => api.post('/controls/disable-entries'))
             }
-            className="rounded-md border border-sky-300 bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-sky-50 disabled:opacity-50"
+            className="rounded-lg border border-sky-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-sky-50 disabled:opacity-45"
           >
-            Disable New Entries
+            Disable Entries
           </button>
-
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={() => runAction('Reconcile Broker', () => api.post('/controls/reconcile'))}
-            className="rounded-md border border-sky-300 bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-sky-50 disabled:opacity-50"
+            className="rounded-lg border border-sky-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-sky-50 disabled:opacity-45"
           >
-            Reconcile Broker
+            Reconcile
           </button>
-
           <button
             type="button"
             disabled={busyAction !== null}
@@ -120,201 +134,226 @@ export function DashboardPage({ data, onRefresh }: Props) {
                 void runAction('EMERGENCY STOP', () => api.post('/controls/emergency-stop'));
               }
             }}
-            className="rounded-md border border-red-600 bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg border border-red-600 bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-45"
           >
-            EMERGENCY STOP
+            Emergency Stop
           </button>
         </div>
       </div>
 
       {actionMessage && (
         <div
-          className={`mt-3 rounded-md border px-3 py-2 text-xs ${
+          className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
             actionMessage.type === 'ok'
-              ? 'border-emerald-200 bg-white text-emerald-700'
-              : 'border-red-200 bg-white text-red-600'
+              ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800'
+              : 'border-red-200 bg-red-50/60 text-red-700'
           }`}
         >
           {actionMessage.text}
         </div>
       )}
-    </div>
-  );
-
-  return (
-    <div className="space-y-5">
-      {/* Top Strategy View Switcher */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setView('OVERVIEW')}
-          className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition ${
-            view === 'OVERVIEW'
-              ? 'border-sky-600 bg-sky-50 text-black'
-              : 'border-sky-200/80 bg-white text-neutral-700 hover:bg-sky-50/50'
-          }`}
-        >
-          Dashboard Overview
-        </button>
-        {strategies.map((st) => (
-          <button
-            key={st.id}
-            type="button"
-            onClick={() => setView(st.id)}
-            className={`flex items-center gap-2 rounded-md border px-3.5 py-1.5 text-xs font-semibold transition ${
-              view === st.id
-                ? 'border-sky-600 bg-sky-50 text-black'
-                : 'border-sky-200/80 bg-white text-neutral-700 hover:bg-sky-50/50'
-            }`}
-          >
-            <span>{st.shortName}</span>
-            <span
-              className={`rounded px-1.5 py-0.5 text-[10px] ${
-                st.enabled
-                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border border-neutral-200 bg-neutral-50 text-neutral-600'
-              }`}
-            >
-              {st.enabled ? 'ON' : 'OFF'}
-            </span>
-          </button>
-        ))}
-      </div>
 
       {/* ================================================================= */}
-      {/* OVERVIEW MODE: Overall P&L + SENSEX & NIFTY Markets + 3 Strategies */}
+      {/* OVERVIEW MODE — Clean, Uncongested Executive Desk                 */}
       {/* ================================================================= */}
       {view === 'OVERVIEW' || !selectedStrategy ? (
-        <div className="space-y-5">
-          {/* Overall P&L & Account Status */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <KpiCard
-              label="Overall Net P&L (Today)"
-              value={formatInr(overallTotalPnl)}
-              valueClass={pnlColorClass(overallTotalPnl)}
-              sub="Unrealized + Realized"
-            />
-            <KpiCard
-              label="Combined Unrealized P&L"
-              value={formatInr(overallUnrealized)}
-              valueClass={pnlColorClass(overallUnrealized)}
-              sub={`${data.positions.length} open leg(s)`}
-            />
-            <KpiCard
-              label="Combined Realized P&L"
-              value={formatInr(overallRealized)}
-              valueClass={pnlColorClass(overallRealized)}
-              sub="After statutory charges"
-            />
-            <KpiCard
-              label="Zebu Live Margin"
-              value={formatInr(data.availableMargin)}
-              sub={data.zebuStatus}
-            />
-            <KpiCard
-              label="Market Feed"
-              value={data.marketFeed}
-              valueClass={data.marketFeed === 'LIVE' ? 'text-emerald-700' : 'text-red-600'}
-              sub="NorenWSTP Stream"
-            />
-            <KpiCard
-              label="Trading Mode"
-              value={data.tradingMode === 'LIVE_AUTO' ? 'LIVE AUTO' : 'LIVE MANUAL'}
-              sub={data.entriesEnabled ? 'Entries ENABLED' : 'Entries DISABLED'}
-            />
-          </div>
+        <div className="space-y-7">
+          {/* Row 1: Overall Portfolio P&L + Account Margin (2 Spacious Hero Cards) */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="sky-card p-6 lg:col-span-7">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                    Overall Today’s P&L
+                  </div>
+                  <div
+                    className={`tabular-nums mt-2 text-3xl font-bold tracking-tight ${pnlColorClass(overallTotalPnl)}`}
+                  >
+                    {formatInr(overallTotalPnl)}
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                    data.entriesEnabled
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {data.entriesEnabled ? 'Entries Active' : 'Entries Paused'}
+                </span>
+              </div>
 
-          {/* Live Markets: SENSEX & NIFTY */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* SENSEX Market Card */}
-            <div className="sky-card p-4">
+              <div className="mt-5 grid grid-cols-3 gap-3">
+                <div className="sky-card-white-inner px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-500">Unrealized</div>
+                  <div
+                    className={`tabular-nums mt-0.5 text-sm font-bold ${pnlColorClass(overallUnrealized)}`}
+                  >
+                    {formatInr(overallUnrealized)}
+                  </div>
+                </div>
+                <div className="sky-card-white-inner px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-500">Realized (Net)</div>
+                  <div
+                    className={`tabular-nums mt-0.5 text-sm font-bold ${pnlColorClass(overallRealized)}`}
+                  >
+                    {formatInr(overallRealized)}
+                  </div>
+                </div>
+                <div className="sky-card-white-inner px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-500">Open Positions</div>
+                  <div className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
+                    {data.positions.length} leg{data.positions.length === 1 ? '' : 's'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="sky-card flex flex-col justify-between p-6 lg:col-span-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-xs font-semibold text-neutral-600">BSE INDEX MARKET</div>
-                  <h2 className="text-base font-bold text-black">SENSEX</h2>
+                  <div className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                    Zebu Live Available Margin
+                  </div>
+                  <div className="tabular-nums mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                    {formatInr(data.availableMargin)}
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-xl font-bold text-black">
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    data.marketFeed === 'LIVE'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-red-200 bg-red-50 text-red-600'
+                  }`}
+                >
+                  Feed: {data.marketFeed}
+                </span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="sky-card-white-inner px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-500">Broker Status</div>
+                  <div
+                    className={`mt-0.5 text-xs font-bold ${
+                      data.zebuStatus === 'CONNECTED' ? 'text-emerald-700' : 'text-red-600'
+                    }`}
+                  >
+                    {data.zebuStatus}
+                  </div>
+                </div>
+                <div className="sky-card-white-inner px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-500">Execution Mode</div>
+                  <div className="mt-0.5 text-xs font-bold text-slate-900">
+                    {data.tradingMode === 'LIVE_AUTO' ? 'LIVE AUTO' : 'LIVE MANUAL'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: Live Index Markets — SENSEX & NIFTY 50 */}
+          <div className="space-y-3">
+            <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+              Live Index Markets
+            </h2>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {/* SENSEX */}
+              <div className="sky-card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-bold text-slate-900">SENSEX</span>
+                      <span className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        BSE
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      {data.markets?.sensex.isExpiryDay ? (
+                        <span className="font-semibold text-emerald-700">
+                          Expiry Day ({data.markets.sensex.nearestExpiryDate})
+                        </span>
+                      ) : (
+                        <span>Next Expiry: {data.markets?.sensex.nearestExpiryDate ?? '—'}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="tabular-nums text-2xl font-bold tracking-tight text-slate-900">
                     {formatIndexPrice(data.markets?.sensex.ltp ?? data.kpis.indexLtp)}
                   </div>
-                  <div className="text-[11px] text-neutral-600">
-                    {data.markets?.sensex.isExpiryDay ? (
-                      <span className="font-semibold text-emerald-700">
-                        TODAY IS EXPIRY ({data.markets.sensex.nearestExpiryDate})
-                      </span>
-                    ) : (
-                      <span>Next Expiry: {data.markets?.sensex.nearestExpiryDate ?? '—'}</span>
-                    )}
-                  </div>
                 </div>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">09:15 Open</div>
-                  <div className="mt-0.5 font-semibold text-black">
-                    {formatIndexPrice(data.markets?.sensex.open ?? data.kpis.openingReference)}
-                  </div>
-                </div>
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">Prev Day High</div>
-                  <div className="mt-0.5 font-semibold text-emerald-700">
-                    {formatIndexPrice(data.markets?.sensex.prevDayHigh)}
-                  </div>
-                </div>
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">Prev Day Low</div>
-                  <div className="mt-0.5 font-semibold text-red-600">
-                    {formatIndexPrice(data.markets?.sensex.prevDayLow)}
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* NIFTY 50 Market Card */}
-            <div className="sky-card p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-semibold text-neutral-600">NSE INDEX MARKET</div>
-                  <h2 className="text-base font-bold text-black">NIFTY 50</h2>
+                <div className="mt-4 grid grid-cols-3 gap-2.5">
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">09:15 Open</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-slate-900">
+                      {formatIndexPrice(data.markets?.sensex.open ?? data.kpis.openingReference)}
+                    </div>
+                  </div>
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">Prev High</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-emerald-700">
+                      {formatIndexPrice(data.markets?.sensex.prevDayHigh)}
+                    </div>
+                  </div>
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">Prev Low</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-red-600">
+                      {formatIndexPrice(data.markets?.sensex.prevDayLow)}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-xl font-bold text-black">
+              </div>
+
+              {/* NIFTY 50 */}
+              <div className="sky-card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-bold text-slate-900">NIFTY 50</span>
+                      <span className="rounded-md border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        NSE
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">11:30 IST ±0.2% Breakout</div>
+                  </div>
+                  <div className="tabular-nums text-2xl font-bold tracking-tight text-slate-900">
                     {formatIndexPrice(data.markets?.nifty.ltp)}
                   </div>
-                  <div className="text-[11px] text-neutral-600">11:30 IST ±0.2% Breakout</div>
                 </div>
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">09:15 Open</div>
-                  <div className="mt-0.5 font-semibold text-black">
-                    {formatIndexPrice(data.markets?.nifty.open)}
+
+                <div className="mt-4 grid grid-cols-3 gap-2.5">
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">09:15 Open</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-slate-900">
+                      {formatIndexPrice(data.markets?.nifty.open)}
+                    </div>
                   </div>
-                </div>
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">CE Trigger (+0.2%)</div>
-                  <div className="mt-0.5 font-semibold text-emerald-700">
-                    {formatIndexPrice(data.markets?.nifty.ceTrigger)}
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">CE (+0.2%)</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-emerald-700">
+                      {formatIndexPrice(data.markets?.nifty.ceTrigger)}
+                    </div>
                   </div>
-                </div>
-                <div className="sky-card-white-inner p-2.5">
-                  <div className="text-[10px] text-neutral-600">PE Trigger (−0.2%)</div>
-                  <div className="mt-0.5 font-semibold text-red-600">
-                    {formatIndexPrice(data.markets?.nifty.peTrigger)}
+                  <div className="sky-card-white-inner px-3 py-2">
+                    <div className="text-[10px] font-medium text-slate-500">PE (−0.2%)</div>
+                    <div className="tabular-nums mt-0.5 text-xs font-semibold text-red-600">
+                      {formatIndexPrice(data.markets?.nifty.peTrigger)}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 3 Clickable Strategy Cards */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-black">
-                Active Strategies — Click any strategy to open full chart, live positions & P&L
+          {/* Row 3: 3 Clickable Strategy Cards */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                Strategies — Select to Open Live Chart & Positions
               </h2>
             </div>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               {strategies.map((st) => {
                 const stTotal = (
                   Number(st.kpis.combinedUnrealizedPnl) + Number(st.kpis.realizedDailyPnl)
@@ -324,104 +363,104 @@ export function DashboardPage({ data, onRefresh }: Props) {
                     key={st.id}
                     type="button"
                     onClick={() => setView(st.id)}
-                    className="sky-card flex flex-col justify-between p-4 text-left transition hover:border-sky-400 hover:shadow-sm"
+                    className="sky-card-interactive flex flex-col justify-between p-5 text-left"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="text-sm font-bold text-black">{st.shortName}</div>
-                          <div className="mt-0.5 text-[11px] text-neutral-600">{st.name}</div>
+                          <div className="text-base font-bold text-slate-900">{st.shortName}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">{st.name}</div>
                         </div>
                         <span
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                             st.enabled
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                              : 'border-neutral-200 bg-white text-neutral-600'
+                              : 'border-slate-200 bg-white text-slate-500'
                           }`}
                         >
-                          {st.enabled ? 'ENABLED' : 'DISABLED'}
+                          {st.enabled ? 'ON' : 'OFF'}
                         </span>
                       </div>
 
-                      <p className="mt-2 text-[11px] leading-relaxed text-neutral-600">
-                        {st.subtitle}
-                      </p>
-
-                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                        <div className="sky-card-white-inner p-2">
-                          <div className="text-[10px] text-neutral-600">Status</div>
-                          <div className="mt-0.5 font-semibold text-black">
+                      <div className="mt-4 grid grid-cols-2 gap-2.5">
+                        <div className="sky-card-white-inner px-3 py-2">
+                          <div className="text-[10px] text-slate-500">State</div>
+                          <div className="mt-0.5 truncate text-xs font-semibold text-slate-900">
                             {st.kpis.strategyStatus}
                           </div>
                         </div>
-                        <div className="sky-card-white-inner p-2">
-                          <div className="text-[10px] text-neutral-600">Allocation</div>
-                          <div className="mt-0.5 font-semibold text-black">
-                            {st.config.capitalPercent}% • {st.config.strikeCount} Strike
-                            {st.config.strikeCount > 1 ? 's' : ''}
+                        <div className="sky-card-white-inner px-3 py-2">
+                          <div className="text-[10px] text-slate-500">Margin / Strikes</div>
+                          <div className="tabular-nums mt-0.5 text-xs font-semibold text-slate-900">
+                            {st.config.capitalPercent}% • {st.config.strikeCount}S
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-2 rounded-md border border-sky-200/80 bg-white px-2.5 py-1.5 text-[11px] text-neutral-700">
+                      <div className="mt-3 rounded-lg border border-sky-100 bg-white/90 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
                         {st.kpis.strategyTriggers}
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-sky-200/70 pt-2.5 text-xs">
+                    <div className="mt-4 flex items-center justify-between border-t border-sky-200/70 pt-3 text-xs">
                       <div>
-                        <span className="text-neutral-600">Strategy P&L: </span>
-                        <span className={`font-bold ${pnlColorClass(stTotal)}`}>
+                        <span className="text-slate-500">P&L: </span>
+                        <span className={`tabular-nums text-sm font-bold ${pnlColorClass(stTotal)}`}>
                           {formatInr(stTotal)}
                         </span>
-                        <span className="ml-2 text-[11px] text-neutral-600">
-                          ({st.positions.length} open)
-                        </span>
+                        {st.positions.length > 0 && (
+                          <span className="ml-2 rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            {st.positions.length} open
+                          </span>
+                        )}
                       </div>
-                      <span className="font-semibold text-sky-800">Open Details →</span>
+                      <span className="text-xs font-semibold text-sky-900">Open →</span>
                     </div>
                   </button>
                 );
               })}
             </div>
           </div>
-
-          {controlsPanel}
         </div>
       ) : (
         /* ================================================================= */
-        /* DEDICATED STRATEGY DETAIL VIEW (Full KPIs, Chart, Positions, Logs) */
+        /* DEDICATED STRATEGY DETAIL VIEW — Uncongested 4-Card Summary + Chart */
         /* ================================================================= */
-        <div className="space-y-5">
-          {/* Strategy Banner */}
-          <div className="sky-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="space-y-6">
+          {/* Strategy Header */}
+          <div className="sky-card flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setView('OVERVIEW')}
-                  className="rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-black hover:bg-sky-50"
+                  className="rounded-lg border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-slate-800 transition hover:bg-sky-50"
                 >
                   ← Overview
                 </button>
-                <h2 className="text-base font-bold text-black">{selectedStrategy.name}</h2>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                  {selectedStrategy.name}
+                </h2>
                 <span
-                  className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                     selectedStrategy.enabled
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-neutral-200 bg-white text-neutral-600'
+                      : 'border-slate-200 bg-white text-slate-500'
                   }`}
                 >
-                  {selectedStrategy.enabled ? 'ENABLED' : 'DISABLED IN SETTINGS'}
+                  {selectedStrategy.enabled ? 'ENABLED' : 'DISABLED'}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-neutral-600">{selectedStrategy.subtitle}</p>
+              <p className="mt-1.5 text-xs text-slate-600">{selectedStrategy.subtitle}</p>
             </div>
-            <div className="text-right text-xs">
-              <div className="text-neutral-600">Configured Capital / Strikes</div>
-              <div className="font-semibold text-black">
+
+            <div className="sky-card-white-inner px-4 py-2.5 text-right">
+              <div className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                Allocation Config
+              </div>
+              <div className="tabular-nums mt-0.5 text-xs font-bold text-slate-900">
                 {selectedStrategy.config.allocationMode === 'FIXED_LOTS'
-                  ? `${selectedStrategy.config.fixedLots} Fixed Lots (Cap ${selectedStrategy.config.capitalPercent}%)`
+                  ? `${selectedStrategy.config.fixedLots} Lots (Cap ${selectedStrategy.config.capitalPercent}%)`
                   : `${selectedStrategy.config.capitalPercent}% Fixed Premium`}{' '}
                 • {selectedStrategy.config.strikeCount} Strike
                 {selectedStrategy.config.strikeCount > 1 ? 's' : ''}
@@ -429,71 +468,79 @@ export function DashboardPage({ data, onRefresh }: Props) {
             </div>
           </div>
 
-          {/* Strategy 12-Card KPI Grid */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <KpiCard
-              label={`${selectedStrategy.underlyingSymbol} Live LTP`}
-              value={formatIndexPrice(selectedStrategy.kpis.indexLtp)}
-            />
-            <KpiCard
-              label="Opening Reference"
-              value={formatIndexPrice(selectedStrategy.kpis.openingReference)}
-            />
-            <KpiCard label="Strategy Status" value={selectedStrategy.kpis.strategyStatus} />
-            <KpiCard
-              label="Zebu Live Margin"
-              value={formatInr(data.availableMargin)}
-              sub={data.zebuStatus}
-            />
-            <KpiCard
-              label="Market Feed"
-              value={data.marketFeed}
-              valueClass={data.marketFeed === 'LIVE' ? 'text-emerald-700' : 'text-red-600'}
-            />
-            <KpiCard label="Open Positions" value={String(selectedStrategy.kpis.positionCount)} />
+          {/* Clean 4-Card Strategy Telemetry Row (replaces cramped 12-box grid) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sky-card p-4">
+              <div className="text-[11px] font-medium text-slate-500">
+                {selectedStrategy.underlyingSymbol} Live Market
+              </div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-slate-900">
+                {formatIndexPrice(selectedStrategy.kpis.indexLtp)}
+              </div>
+              <div className="tabular-nums mt-1 text-xs text-slate-500">
+                Open Ref: {formatIndexPrice(selectedStrategy.kpis.openingReference)}
+              </div>
+            </div>
 
-            <KpiCard
-              label="Strategy Triggers"
-              value={selectedStrategy.kpis.strategyTriggers}
-              compact
-            />
-            <KpiCard label="Option Entry" value={formatInr(selectedStrategy.kpis.optionEntry)} />
-            <KpiCard label="Option LTP" value={formatInr(selectedStrategy.kpis.optionLtp)} />
-            <KpiCard
-              label={
-                selectedStrategy.id === 'SENSEX_SQUEEZE'
-                  ? 'Initial SL (50%)'
-                  : 'Initial SL (20%)'
-              }
-              value={formatInr(selectedStrategy.kpis.initialSl)}
-            />
-            <KpiCard
-              label={
-                selectedStrategy.id === 'SENSEX_SQUEEZE'
-                  ? 'Target (+100%) / Active SL'
-                  : selectedStrategy.id === 'NIFTY_INTRADAY'
-                    ? 'Target (+200%) / Active SL'
-                    : 'Breakeven (+50%) / Active SL'
-              }
-              value={
-                selectedStrategy.kpis.targetPrice
-                  ? `${formatInr(selectedStrategy.kpis.targetPrice)} / ${formatInr(selectedStrategy.kpis.activeSl)}`
-                  : selectedStrategy.kpis.breakevenTrigger
-                    ? `${formatInr(selectedStrategy.kpis.breakevenTrigger)} / ${formatInr(selectedStrategy.kpis.activeSl)}`
-                    : formatInr(selectedStrategy.kpis.activeSl)
-              }
-            />
-            <KpiCard
-              label="Strategy Unrealized P&L"
-              value={formatInr(selectedStrategy.kpis.combinedUnrealizedPnl)}
-              valueClass={pnlColorClass(selectedStrategy.kpis.combinedUnrealizedPnl)}
-              sub={`Realized Daily: ${formatInr(selectedStrategy.kpis.realizedDailyPnl)}`}
-            />
+            <div className="sky-card p-4">
+              <div className="text-[11px] font-medium text-slate-500">Strategy State</div>
+              <div className="mt-1 text-lg font-bold text-slate-900">
+                {selectedStrategy.kpis.strategyStatus}
+              </div>
+              <div className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-600">
+                {selectedStrategy.kpis.strategyTriggers}
+              </div>
+            </div>
+
+            <div className="sky-card p-4">
+              <div className="text-[11px] font-medium text-slate-500">
+                Active Option / SL / Target
+              </div>
+              <div className="tabular-nums mt-1 text-base font-bold text-slate-900">
+                {selectedStrategy.kpis.optionEntry
+                  ? `${formatInr(selectedStrategy.kpis.optionEntry)} → ${formatInr(selectedStrategy.kpis.optionLtp)}`
+                  : 'No Active Position'}
+              </div>
+              <div className="tabular-nums mt-1 text-xs text-slate-600">
+                SL: <span className="font-semibold text-red-600">{formatInr(selectedStrategy.kpis.activeSl)}</span>
+                {' · '}
+                {selectedStrategy.kpis.targetPrice ? (
+                  <>
+                    Tgt:{' '}
+                    <span className="font-semibold text-emerald-700">
+                      {formatInr(selectedStrategy.kpis.targetPrice)}
+                    </span>
+                  </>
+                ) : selectedStrategy.kpis.breakevenTrigger ? (
+                  <>
+                    BE @{' '}
+                    <span className="font-semibold text-slate-800">
+                      {formatInr(selectedStrategy.kpis.breakevenTrigger)}
+                    </span>
+                  </>
+                ) : (
+                  'Target: None'
+                )}
+              </div>
+            </div>
+
+            <div className="sky-card p-4">
+              <div className="text-[11px] font-medium text-slate-500">Strategy P&L</div>
+              <div
+                className={`tabular-nums mt-1 text-2xl font-bold ${pnlColorClass(selectedStrategy.kpis.combinedUnrealizedPnl)}`}
+              >
+                {formatInr(selectedStrategy.kpis.combinedUnrealizedPnl)}
+              </div>
+              <div className="tabular-nums mt-1 text-xs text-slate-500">
+                Realized Today:{' '}
+                <span className={`font-semibold ${pnlColorClass(selectedStrategy.kpis.realizedDailyPnl)}`}>
+                  {formatInr(selectedStrategy.kpis.realizedDailyPnl)}
+                </span>
+              </div>
+            </div>
           </div>
 
-          {controlsPanel}
-
-          {/* Real-time 1-Minute Candlestick Chart for this strategy's underlying */}
+          {/* Live 1-Minute Candlestick Chart */}
           <CandlestickChart
             candles={selectedStrategy.candles}
             markers={selectedStrategy.markers}
@@ -501,98 +548,99 @@ export function DashboardPage({ data, onRefresh }: Props) {
             squeezeRange={selectedStrategy.squeezeRange}
           />
 
-          {/* Live Option Positions Panel for this strategy */}
-          <div className="sky-card p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {/* Live Option Positions Panel */}
+          <div className="sky-card p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-black">
+                <h2 className="text-sm font-bold text-slate-900">
                   Live Option Positions — {selectedStrategy.shortName}
                 </h2>
-                <p className="text-xs text-neutral-600">
-                  Independent leg tracking with exchange-side MYNT SL-LMT protection and individual
-                  exit controls
+                <p className="text-xs text-slate-500">
+                  Exchange-side MYNT SL-LMT protection with independent per-leg close controls
                 </p>
               </div>
-              <div className="rounded-md border border-sky-200/80 bg-white px-3 py-1.5 text-xs font-semibold">
-                Strategy Unrealized P&L:{' '}
-                <span className={pnlColorClass(selectedStrategy.kpis.combinedUnrealizedPnl)}>
+              <div className="sky-card-white-inner px-3.5 py-1.5 text-xs font-semibold">
+                Unrealized:{' '}
+                <span
+                  className={`tabular-nums ${pnlColorClass(selectedStrategy.kpis.combinedUnrealizedPnl)}`}
+                >
                   {formatInr(selectedStrategy.kpis.combinedUnrealizedPnl)}
                 </span>
               </div>
             </div>
 
             {selectedStrategy.positions.length === 0 ? (
-              <div className="sky-card-white-inner p-4 text-xs text-neutral-600">
+              <div className="sky-card-white-inner p-5 text-center text-xs text-slate-500">
                 No open option positions currently active for {selectedStrategy.shortName}.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-sky-200/80 bg-white">
+              <div className="overflow-x-auto rounded-xl border border-sky-200/80 bg-white">
                 <table className="min-w-full divide-y divide-sky-100 text-left text-xs">
-                  <thead className="bg-sky-50/80 text-neutral-700">
+                  <thead className="bg-sky-50/70 text-[11px] font-semibold text-slate-600">
                     <tr>
-                      <th className="px-3 py-2.5 font-semibold">Symbol / Role</th>
-                      <th className="px-3 py-2.5 font-semibold">Strike / Expiry</th>
-                      <th className="px-3 py-2.5 font-semibold">Qty & Lots</th>
-                      <th className="px-3 py-2.5 font-semibold">Avg Entry / LTP</th>
-                      <th className="px-3 py-2.5 font-semibold">Initial SL</th>
-                      <th className="px-3 py-2.5 font-semibold">Active SL / BE</th>
-                      <th className="px-3 py-2.5 font-semibold">Target</th>
-                      <th className="px-3 py-2.5 font-semibold">Unrealized P&L</th>
-                      <th className="px-3 py-2.5 text-right font-semibold">Action</th>
+                      <th className="px-4 py-3">Contract</th>
+                      <th className="px-4 py-3">Strike / Expiry</th>
+                      <th className="px-4 py-3">Qty & Lots</th>
+                      <th className="px-4 py-3">Entry / LTP</th>
+                      <th className="px-4 py-3">Initial SL</th>
+                      <th className="px-4 py-3">Active SL / BE</th>
+                      <th className="px-4 py-3">Target</th>
+                      <th className="px-4 py-3">Unrealized P&L</th>
+                      <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-sky-100">
+                  <tbody className="divide-y divide-sky-100/80">
                     {selectedStrategy.positions.map((pos) => (
-                      <tr key={pos.id} className="hover:bg-sky-50/40">
-                        <td className="px-3 py-2.5">
-                          <div className="font-semibold text-black">{pos.tradingSymbol}</div>
-                          <div className="text-[11px] text-neutral-600">
+                      <tr key={pos.id} className="transition hover:bg-sky-50/40">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-slate-900">{pos.tradingSymbol}</div>
+                          <div className="text-[11px] text-slate-500">
                             {pos.exchange} • {pos.strikeRole}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-800">
                             {pos.strikePrice} {pos.optionType}
                           </div>
-                          <div className="text-[11px] text-neutral-600">
+                          <div className="text-[11px] text-slate-500">
                             {pos.expiryDate || '—'}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-medium text-black">{pos.quantity} qty</div>
-                          <div className="text-[11px] text-neutral-600">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-slate-900">{pos.quantity} qty</div>
+                          <div className="text-[11px] text-slate-500">
                             {pos.filledLots}/{pos.requestedLots} lots (LS {pos.lotSize})
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div>Entry: {formatInr(pos.avgEntryPrice)}</div>
-                          <div className="font-semibold text-black">
+                        <td className="px-4 py-3">
+                          <div className="text-slate-600">Entry: {formatInr(pos.avgEntryPrice)}</div>
+                          <div className="font-bold text-slate-900">
                             LTP: {formatInr(pos.liveLtp)}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">{formatInr(pos.initialSlPrice)}</td>
-                        <td className="px-3 py-2.5 font-semibold text-black">
+                        <td className="px-4 py-3 text-slate-700">{formatInr(pos.initialSlPrice)}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">
                           {formatInr(pos.activeSlPrice)}
                           {pos.breakevenActivated && (
-                            <span className="ml-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
+                            <span className="ml-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
                               BE
                             </span>
                           )}
                           {!pos.breakevenActivated && pos.breakevenTriggerPrice && (
-                            <div className="text-[10px] font-normal text-neutral-600">
+                            <div className="text-[10px] font-normal text-slate-500">
                               BE @ {formatInr(pos.breakevenTriggerPrice)}
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 font-semibold text-emerald-700">
+                        <td className="px-4 py-3 font-semibold text-emerald-700">
                           {pos.targetPrice ? formatInr(pos.targetPrice) : 'None'}
                         </td>
                         <td
-                          className={`px-3 py-2.5 font-semibold ${pnlColorClass(pos.unrealizedPnl)}`}
+                          className={`px-4 py-3 font-bold ${pnlColorClass(pos.unrealizedPnl)}`}
                         >
                           {formatInr(pos.unrealizedPnl)}
                         </td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td className="px-4 py-3 text-right">
                           <button
                             type="button"
                             disabled={busyAction !== null}
@@ -601,7 +649,7 @@ export function DashboardPage({ data, onRefresh }: Props) {
                                 api.post(`/positions/${pos.id}/close`)
                               )
                             }
-                            className="rounded-md border border-red-600 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                            className="rounded-lg border border-red-600 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                           >
                             Close Now
                           </button>
@@ -615,41 +663,41 @@ export function DashboardPage({ data, onRefresh }: Props) {
           </div>
 
           {/* Live Execution Logs */}
-          <div className="sky-card p-4">
-            <h2 className="mb-3 text-sm font-semibold text-black">Live Execution Logs</h2>
-            <div className="max-h-64 overflow-y-auto rounded-lg border border-sky-200/80 bg-white p-3 font-mono text-xs">
+          <div className="sky-card p-5">
+            <h2 className="mb-3 text-sm font-bold text-slate-900">Live Execution Logs</h2>
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-sky-200/80 bg-white p-3.5 font-mono text-[11px]">
               {data.logs.length === 0 ? (
-                <div className="text-neutral-500">No execution logs recorded yet.</div>
+                <div className="text-slate-400">No execution logs recorded yet.</div>
               ) : (
                 <div className="space-y-1.5">
                   {data.logs.map((log) => (
                     <div
                       key={log.id}
-                      className="flex items-start gap-2 border-b border-sky-50 pb-1"
+                      className="flex items-start gap-2.5 border-b border-sky-50 pb-1.5"
                     >
-                      <span className="shrink-0 text-neutral-500">
+                      <span className="shrink-0 text-slate-400">
                         {new Date(log.createdAt).toLocaleTimeString('en-IN', {
                           timeZone: 'Asia/Kolkata',
                           hour12: false,
                         })}
                       </span>
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                           log.level === 'ERROR'
                             ? 'bg-red-50 text-red-600'
                             : log.level === 'RISK'
                               ? 'bg-amber-50 text-amber-800'
                               : log.level === 'ORDER'
                                 ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-sky-50 text-neutral-700'
+                                : 'bg-sky-50 text-slate-600'
                         }`}
                       >
                         {log.level}
                       </span>
-                      <span className="shrink-0 font-semibold text-neutral-700">
+                      <span className="shrink-0 font-semibold text-slate-600">
                         [{log.category}]
                       </span>
-                      <span className="text-black">{log.message}</span>
+                      <span className="text-slate-900">{log.message}</span>
                     </div>
                   ))}
                 </div>
@@ -658,32 +706,6 @@ export function DashboardPage({ data, onRefresh }: Props) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  sub,
-  valueClass = 'text-black',
-  compact = false,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  valueClass?: string;
-  compact?: boolean;
-}) {
-  return (
-    <div className="sky-card p-3">
-      <div className="text-[11px] font-medium text-neutral-600">{label}</div>
-      <div
-        className={`mt-1 font-semibold ${compact ? 'text-xs leading-snug' : 'text-base'} ${valueClass}`}
-      >
-        {value}
-      </div>
-      {sub && <div className="mt-0.5 text-[11px] text-neutral-600">{sub}</div>}
     </div>
   );
 }

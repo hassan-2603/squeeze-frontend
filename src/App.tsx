@@ -229,49 +229,66 @@ export function App() {
   const zebuStatus = dashboard?.zebuStatus ?? 'DISCONNECTED';
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-white text-slate-900">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-20 border-b border-sky-200/80 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-sky-200/80 bg-white/95 backdrop-blur-sm shadow-[0_1px_4px_rgba(15,23,42,0.04)]">
+        <div className="mx-auto max-w-7xl px-6 py-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="text-base font-bold tracking-tight text-black">
-                ZEBU MYNT OPTIONS ENGINE
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-xs font-extrabold tracking-tight text-slate-900">
+                ZM
               </div>
-              <span className="rounded-md border border-sky-200/80 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-black">
-                {modeLabel}
-              </span>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                    ZEBU MYNT OPTIONS ENGINE
+                  </span>
+                  <span className="rounded-full border border-sky-200/90 bg-sky-50 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-slate-800">
+                    {modeLabel}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span
-                className={`rounded-md border px-2.5 py-1 font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${
                   zebuStatus === 'CONNECTED'
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                    : 'border-red-300 bg-red-50 text-red-600'
+                    ? 'border-emerald-200 bg-emerald-50/80 text-emerald-700'
+                    : 'border-red-200 bg-red-50/80 text-red-600'
                 }`}
               >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    zebuStatus === 'CONNECTED' ? 'bg-emerald-600' : 'bg-red-500'
+                  }`}
+                />
                 Zebu: {zebuStatus}
               </span>
 
               <span
-                className={`rounded-md border px-2.5 py-1 font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${
                   wsConnected
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                    : 'border-red-300 bg-red-50 text-red-600'
+                    ? 'border-emerald-200 bg-emerald-50/80 text-emerald-700'
+                    : 'border-red-200 bg-red-50/80 text-red-600'
                 }`}
               >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    wsConnected ? 'bg-emerald-600' : 'bg-red-500'
+                  }`}
+                />
                 Server WS: {wsConnected ? 'LIVE' : 'OFFLINE'}
               </span>
 
-              <span className="rounded-md border border-sky-200/80 bg-sky-50 px-2.5 py-1 font-mono font-semibold text-black">
+              <span className="tabular-nums rounded-full border border-sky-200/80 bg-sky-50/90 px-3 py-1 font-mono text-[11px] font-semibold text-slate-900">
                 {serverClock}
               </span>
             </div>
           </div>
 
           {/* Exact 7-Tab Navigation */}
-          <nav className="mt-3 flex flex-wrap gap-1.5 border-t border-sky-100 pt-2.5">
+          <nav className="mt-3.5 flex flex-wrap gap-1 border-t border-sky-100/90 pt-2.5">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -279,10 +296,10 @@ export function App() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? 'border border-sky-300 bg-sky-50 text-black'
-                      : 'border border-transparent bg-white text-neutral-700 hover:border-sky-200 hover:bg-sky-50/50 hover:text-black'
+                      ? 'border border-sky-300/90 bg-sky-50 text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                      : 'border border-transparent bg-transparent text-slate-600 hover:bg-sky-50/50 hover:text-slate-900'
                   }`}
                 >
                   {tab.label}
@@ -294,7 +311,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-5">
+      <main className="mx-auto max-w-7xl px-6 py-7">
         {activeTab === 'dashboard' && (
           <DashboardPage data={dashboard} onRefresh={() => void fetchDashboard()} />
         )}
