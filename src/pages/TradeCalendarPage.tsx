@@ -240,14 +240,8 @@ export function TradeCalendarPage() {
                 <div className="sky-card-white-inner p-3.5 text-xs">
                   <div className="font-semibold text-black">Financial Results</div>
                   <div className="mt-2 space-y-1 text-neutral-700">
-                    <div>Gross P&L: {formatInr(dailyDetails.financialResults.grossPnl)}</div>
-                    <div>
-                      Charges (Brok/Exch/Tax): {formatInr(dailyDetails.financialResults.brokerage)} /{' '}
-                      {formatInr(dailyDetails.financialResults.exchangeCharges)} /{' '}
-                      {formatInr(dailyDetails.financialResults.taxes)}
-                    </div>
-                    <div className={`font-bold ${pnlColorClass(dailyDetails.financialResults.netPnl)}`}>
-                      Net P&L: {formatInr(dailyDetails.financialResults.netPnl)} ({dailyDetails.financialResults.roiPercent}% ROI)
+                    <div className={`font-bold ${pnlColorClass(dailyDetails.financialResults.grossPnl)}`}>
+                      P&L: {formatInr(dailyDetails.financialResults.grossPnl)} ({dailyDetails.financialResults.roiPercent}% ROI)
                     </div>
                   </div>
                 </div>
@@ -264,8 +258,7 @@ export function TradeCalendarPage() {
                         <th className="px-3 py-2 font-semibold">Entry / Exit</th>
                         <th className="px-3 py-2 font-semibold">Initial / BE / Final SL</th>
                         <th className="px-3 py-2 font-semibold">Exit Reason</th>
-                        <th className="px-3 py-2 font-semibold">Charges</th>
-                        <th className="px-3 py-2 font-semibold">Net P&L</th>
+                        <th className="px-3 py-2 font-semibold">P&L</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sky-100">
@@ -291,9 +284,8 @@ export function TradeCalendarPage() {
                             {formatInr(tr.finalSl)}
                           </td>
                           <td className="px-3 py-2">{tr.exitReason}</td>
-                          <td className="px-3 py-2">{formatInr(tr.totalCharges)}</td>
-                          <td className={`px-3 py-2 font-semibold ${pnlColorClass(tr.netPnl)}`}>
-                            {formatInr(tr.netPnl)}
+                          <td className={`px-3 py-2 font-semibold ${pnlColorClass(tr.grossPnl)}`}>
+                            {formatInr(tr.grossPnl)}
                           </td>
                         </tr>
                       ))}

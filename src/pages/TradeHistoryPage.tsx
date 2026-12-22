@@ -19,7 +19,7 @@ export function TradeHistoryPage() {
         <div>
           <h1 className="text-base font-semibold text-black">Trade History</h1>
           <p className="text-xs text-neutral-600">
-            All completed live trades persisted in PostgreSQL with exact charges and net P&L
+            All completed live trades persisted in PostgreSQL
           </p>
         </div>
         <div className="text-xs font-medium text-neutral-700">{trades.length} trade(s)</div>
@@ -43,9 +43,7 @@ export function TradeHistoryPage() {
                 <th className="px-3 py-2.5 font-semibold">Entry Fill</th>
                 <th className="px-3 py-2.5 font-semibold">Exit Fill</th>
                 <th className="px-3 py-2.5 font-semibold">Exit Reason</th>
-                <th className="px-3 py-2.5 font-semibold">Gross P&L</th>
-                <th className="px-3 py-2.5 font-semibold">Charges</th>
-                <th className="px-3 py-2.5 font-semibold">Net P&L</th>
+                <th className="px-3 py-2.5 font-semibold">P&L</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sky-100">
@@ -65,12 +63,8 @@ export function TradeHistoryPage() {
                   <td className="px-3 py-2.5">{formatInr(t.avgEntryPrice)}</td>
                   <td className="px-3 py-2.5">{formatInr(t.avgExitPrice)}</td>
                   <td className="px-3 py-2.5 text-neutral-700">{t.exitReason}</td>
-                  <td className={`px-3 py-2.5 ${pnlColorClass(t.grossPnl)}`}>
+                  <td className={`px-3 py-2.5 font-semibold ${pnlColorClass(t.grossPnl)}`}>
                     {formatInr(t.grossPnl)}
-                  </td>
-                  <td className="px-3 py-2.5 text-neutral-700">{formatInr(t.totalCharges)}</td>
-                  <td className={`px-3 py-2.5 font-semibold ${pnlColorClass(t.netPnl)}`}>
-                    {formatInr(t.netPnl)}
                   </td>
                 </tr>
               ))}

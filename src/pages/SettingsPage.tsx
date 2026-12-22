@@ -314,8 +314,8 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
           >
             <div className="text-xs font-bold text-black">FIXED PREMIUM</div>
             <p className="mt-1 text-xs text-neutral-600">
-              Strictly uses only the exact % of available fund configured below (including statutory
-              charges). Buys maximum affordable whole lots — never rounds upward, never exceeds cap.
+              Strictly uses only the exact % of available fund configured below. Buys maximum
+              affordable whole lots — never rounds upward, never exceeds cap.
             </p>
             {form.allocationMode === 'FIXED_PREMIUM' && (
               <div className="mt-3 space-y-2" onClick={(e) => e.stopPropagation()}>
