@@ -19,6 +19,30 @@ interface Props {
   squeezeRange?: DashboardData['squeezeRange'];
 }
 
+const istTimeOnlyFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const istCrosshairFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+function formatIstEpoch(time: Time, includeDate: boolean): string {
+  if (typeof time === 'number') {
+    const dt = new Date(time * 1000);
+    return includeDate ? `${istCrosshairFmt.format(dt)} IST` : istTimeOnlyFmt.format(dt);
+  }
+  return String(time);
+}
+
 export function CandlestickChart({ candles, markers, symbol, squeezeRange }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -43,10 +67,14 @@ export function CandlestickChart({ candles, markers, symbol, squeezeRange }: Pro
       rightPriceScale: {
         borderColor: '#bae6fd',
       },
+      localization: {
+        timeFormatter: (time: Time) => formatIstEpoch(time, true),
+      },
       timeScale: {
         borderColor: '#bae6fd',
         timeVisible: true,
         secondsVisible: false,
+        tickMarkFormatter: (time: Time) => formatIstEpoch(time, false),
       },
       height: 360,
     });
@@ -138,7 +166,7 @@ export function CandlestickChart({ candles, markers, symbol, squeezeRange }: Pro
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-black">
-            {symbol} — 1-Minute Real-Time Candlestick Chart (SENSEX Squeeze Everyday)
+            {symbol} — 1-Minute Real-Time Candlestick Chart (IST)
           </h2>
           <p className="text-xs text-neutral-600">
             Zoom, pan, 30-candle squeeze range boundaries, and live signal / entry / ISL / exit markers
