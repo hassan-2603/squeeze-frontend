@@ -27,7 +27,8 @@ export interface PerStrategyConfig {
 }
 
 export interface DedicatedBrokerStatus {
-  strategyId: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY';
+  strategyId: ManagedStrategyId;
+  accountSlot?: 1 | 2 | 3 | 4;
   broker_name: string;
   broker_connected: boolean;
   broker_user_id_masked: string | null;
@@ -51,6 +52,8 @@ export interface StrategyDashboardItem {
   broker_user_id_masked?: string | null;
   broker_available_margin?: string;
   broker_expires_at?: string | null;
+  connectedAccountsCount?: number;
+  accounts?: DedicatedBrokerStatus[];
   kpis: {
     indexLtp: string | null;
     openingReference: string | null;
@@ -77,6 +80,8 @@ export interface StrategyDashboardItem {
 export interface OpenPositionItem {
   id: string;
   strategyId?: ManagedStrategyId;
+  accountSlot?: number;
+  brokerClientIdMasked?: string | null;
   exchange: string;
   token: string;
   tradingSymbol: string;
@@ -295,6 +300,9 @@ export interface DailyTradeDetails {
 
 export interface TradeHistoryRow {
   id: string;
+  strategyId?: ManagedStrategyId;
+  accountSlot?: number;
+  brokerClientIdMasked?: string | null;
   tradingDate: string;
   exchange: string;
   tradingSymbol: string;
@@ -316,6 +324,9 @@ export interface TradeHistoryRow {
 
 export interface OrderBookRow {
   id: string;
+  strategyId?: ManagedStrategyId;
+  accountSlot?: number;
+  brokerClientIdMasked?: string | null;
   mode: string;
   exchange: string;
   tradingSymbol: string;
@@ -367,6 +378,7 @@ export interface SettingsResponse {
     SENSEX_EXPIRY: DedicatedBrokerStatus;
     NIFTY_INTRADAY: DedicatedBrokerStatus;
   };
+  multiAccountBrokers?: Record<ManagedStrategyId, DedicatedBrokerStatus[]>;
   allowedStrikeCounts: number[];
 }
 

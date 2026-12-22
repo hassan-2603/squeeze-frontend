@@ -53,8 +53,16 @@ export function OrderBookPage({ refreshSignal }: { refreshSignal: number }) {
                 <tr key={o.id} className="hover:bg-sky-50/40">
                   <td className="px-3 py-2.5 font-semibold text-black">{o.mode}</td>
                   <td className="px-3 py-2.5 font-semibold text-black">
-                    {o.tradingSymbol}
-                    <div className="text-[10px] font-normal text-neutral-500">{o.exchange}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span>{o.tradingSymbol}</span>
+                      <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                        Acct {o.accountSlot ?? 1}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-normal text-neutral-500">
+                      {o.exchange}
+                      {o.brokerClientIdMasked ? ` · ${o.brokerClientIdMasked}` : ''}
+                    </div>
                   </td>
                   <td
                     className={`px-3 py-2.5 font-semibold ${

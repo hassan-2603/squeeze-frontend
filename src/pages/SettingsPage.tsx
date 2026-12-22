@@ -6,7 +6,7 @@ import {
   PerStrategyConfig,
   SettingsResponse,
 } from '../types';
-import { DedicatedBrokerBox } from '../components/DedicatedBrokerBox';
+import { MultiAccountBrokerPanel } from '../components/DedicatedBrokerBox';
 
 const STRIKE_PATTERN_LABELS: Record<number, string> = {
   1: '1 ATM',
@@ -616,6 +616,17 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         </div>
       </div>
 
+      {/* SENSEX Squeeze Parallel Zebu Accounts (Account 1..4) */}
+      <MultiAccountBrokerPanel
+        strategyId="SENSEX_SQUEEZE"
+        strategyName="SENSEX Squeeze"
+        accounts={data.multiAccountBrokers?.SENSEX_SQUEEZE ?? []}
+        onChanged={() => {
+          void loadSettings();
+          onConfigSaved();
+        }}
+      />
+
       {/* SECTION D & E – Additional Strategies (% of Margin + Strike Count) */}
       {(
         [
@@ -632,18 +643,18 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         ] as const
       ).map((item) => {
         const cfg = getStratCfg(item.id);
-        const dedBroker = data.dedicatedBrokers?.[item.id];
-        const liveAvail = Number(dedBroker?.available_margin ?? 0);
+        const slotList = data.multiAccountBrokers?.[item.id] ?? [];
+        const liveAvail = slotList.reduce(
+          (sum, a) => sum + (a.broker_connected ? Number(a.available_margin || 0) : 0),
+          0
+        );
         const exactBudget = (liveAvail * cfg.capitalPercent) / 100;
         return (
           <div key={item.id} className="space-y-3">
-            <DedicatedBrokerBox
+            <MultiAccountBrokerPanel
               strategyId={item.id}
               strategyName={item.id === 'SENSEX_EXPIRY' ? 'SENSEX Expiry' : 'NIFTY Intraday'}
-              brokerConnected={Boolean(dedBroker?.broker_connected)}
-              brokerUserIdMasked={dedBroker?.broker_user_id_masked ?? null}
-              availableMargin={dedBroker?.available_margin ?? '0.00'}
-              expiresAt={dedBroker?.expires_at ?? null}
+              accounts={slotList}
               onChanged={() => {
                 void loadSettings();
                 onConfigSaved();

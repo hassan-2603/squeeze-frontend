@@ -55,6 +55,10 @@ export function TradeHistoryPage() {
                     <span className="ml-1.5 text-[10px] font-normal text-neutral-500">
                       ({t.strikeRole})
                     </span>
+                    <span className="ml-1.5 rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                      Acct {t.accountSlot ?? 1}
+                      {t.brokerClientIdMasked ? ` · ${t.brokerClientIdMasked}` : ''}
+                    </span>
                   </td>
                   <td className="px-3 py-2.5">{t.direction}</td>
                   <td className="px-3 py-2.5">

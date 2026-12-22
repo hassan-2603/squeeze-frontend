@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, formatInr, pnlColorClass } from '../api';
 import { DashboardData, ManagedStrategyId, StrategyDashboardItem } from '../types';
 import { CandlestickChart } from '../components/CandlestickChart';
-import { DedicatedBrokerBox } from '../components/DedicatedBrokerBox';
+import { MultiAccountBrokerPanel } from '../components/DedicatedBrokerBox';
 
 interface Props {
   data: DashboardData | null;
@@ -492,18 +492,12 @@ export function DashboardPage({ data, onRefresh }: Props) {
           </div>
 
           {/* Dedicated Zebu MYNT QuickAuth Account Box (ONLY for SENSEX_EXPIRY & NIFTY_INTRADAY) */}
-          {(selectedStrategy.id === 'SENSEX_EXPIRY' ||
-            selectedStrategy.id === 'NIFTY_INTRADAY') && (
-            <DedicatedBrokerBox
-              strategyId={selectedStrategy.id}
-              strategyName={selectedStrategy.shortName}
-              brokerConnected={Boolean(selectedStrategy.broker_connected)}
-              brokerUserIdMasked={selectedStrategy.broker_user_id_masked ?? null}
-              availableMargin={selectedStrategy.broker_available_margin ?? '0.00'}
-              expiresAt={selectedStrategy.broker_expires_at ?? null}
-              onChanged={onRefresh}
-            />
-          )}
+          <MultiAccountBrokerPanel
+            strategyId={selectedStrategy.id}
+            strategyName={selectedStrategy.shortName}
+            accounts={selectedStrategy.accounts ?? []}
+            onChanged={onRefresh}
+          />
 
           {/* Clean 4-Card Ocean-Teal Strategy KPI Row */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -637,7 +631,13 @@ export function DashboardPage({ data, onRefresh }: Props) {
                     {selectedStrategy.positions.map((pos) => (
                       <tr key={pos.id} className="transition hover:bg-slate-50/80">
                         <td className="px-4 py-3">
-                          <div className="font-bold text-[#0a1622]">{pos.tradingSymbol}</div>
+                          <div className="flex items-center gap-1.5 font-bold text-[#0a1622]">
+                            <span>{pos.tradingSymbol}</span>
+                            <span className="rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-900">
+                              Acct {pos.accountSlot ?? 1}
+                              {pos.brokerClientIdMasked ? ` · ${pos.brokerClientIdMasked}` : ''}
+                            </span>
+                          </div>
                           <div className="text-[11px] text-slate-500">
                             {pos.exchange} · {pos.strikeRole}
                           </div>

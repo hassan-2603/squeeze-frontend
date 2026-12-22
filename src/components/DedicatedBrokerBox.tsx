@@ -1,9 +1,12 @@
 import { FormEvent, useState } from 'react';
 import { api, formatInr } from '../api';
+import { DedicatedBrokerStatus, ManagedStrategyId } from '../types';
 
 interface DedicatedBrokerBoxProps {
-  strategyId: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY';
+  strategyId: ManagedStrategyId;
   strategyName: string;
+  accountSlot?: 1 | 2 | 3 | 4;
+  isMainAccountSlot?: boolean;
   brokerConnected: boolean;
   brokerUserIdMasked: string | null;
   availableMargin?: string;
@@ -12,13 +15,15 @@ interface DedicatedBrokerBoxProps {
 }
 
 /**
- * Completely isolated Zebu MYNT QuickAuth account box for SENSEX_EXPIRY and NIFTY_INTRADAY.
+ * Completely isolated Zebu MYNT QuickAuth account box for any (strategyId, accountSlot 1..4).
  * - Zero "Use Main Website Account" or session-cloning button.
  * - Zero localStorage secrets — strictly server-backed.
  */
 export function DedicatedBrokerBox({
   strategyId,
   strategyName,
+  accountSlot = 1,
+  isMainAccountSlot = false,
   brokerConnected,
   brokerUserIdMasked,
   availableMargin = '0.00',
@@ -35,12 +40,14 @@ export function DedicatedBrokerBox({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const basePath = `/strategies/${strategyId}/accounts/${accountSlot}`;
+
   const handleConnect = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
     try {
-      await api.post(`/strategies/${strategyId}/account/connect`, {
+      await api.post(`${basePath}/connect`, {
         user_id: userId.trim(),
         password,
         factor2: factor2.trim() || undefined,
@@ -53,7 +60,10 @@ export function DedicatedBrokerBox({
       setTotpSecret('');
       setApiSecret('');
       setShowForm(false);
-      setFeedback({ type: 'ok', text: `Dedicated Zebu account connected for ${strategyName}.` });
+      setFeedback({
+        type: 'ok',
+        text: `Zebu Account ${accountSlot} connected for ${strategyName}.`,
+      });
       onChanged();
     } catch (err) {
       setFeedback({
@@ -69,10 +79,10 @@ export function DedicatedBrokerBox({
     setBusy(true);
     setFeedback(null);
     try {
-      await api.post(`/strategies/${strategyId}/account/disconnect`);
+      await api.post(`${basePath}/disconnect`);
       setFeedback({
         type: 'ok',
-        text: `Disconnected ${strategyName} account & paused its automation (open positions untouched).`,
+        text: `Disconnected ${strategyName} Account ${accountSlot} (other connected accounts continue running; open positions untouched).`,
       });
       onChanged();
     } catch (err) {
@@ -89,8 +99,8 @@ export function DedicatedBrokerBox({
     setBusy(true);
     setFeedback(null);
     try {
-      await api.post(`/strategies/${strategyId}/account/test`);
-      setFeedback({ type: 'ok', text: 'Dedicated account margin refreshed.' });
+      await api.post(isMainAccountSlot ? '/broker/test' : `${basePath}/test`);
+      setFeedback({ type: 'ok', text: `Account ${accountSlot} margin refreshed.` });
       onChanged();
     } catch (err) {
       setFeedback({
@@ -108,7 +118,12 @@ export function DedicatedBrokerBox({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h3 className="text-sm font-extrabold text-[#0a1622]">
-              Dedicated Zebu MYNT Account — {strategyName}
+              Account {accountSlot} — {strategyName}
+              {isMainAccountSlot && (
+                <span className="ml-2 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800">
+                  Primary Website Account
+                </span>
+              )}
             </h3>
             {brokerConnected ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
@@ -123,7 +138,9 @@ export function DedicatedBrokerBox({
             )}
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Strictly isolated QuickAuth session for {strategyName} orders & reconciliation (auto-expires 06:00 AM IST). Never falls back to main website account.
+            {isMainAccountSlot
+              ? 'Primary Zebu MYNT account (managed on the Zebu Account page). Runs in parallel with Accounts 2–4.'
+              : `Strictly isolated QuickAuth session for ${strategyName} Account ${accountSlot} (auto-expires 06:00 AM IST, auto-login 08:45 AM IST).`}
           </p>
         </div>
 
@@ -131,7 +148,7 @@ export function DedicatedBrokerBox({
           {brokerConnected ? (
             <>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
-                <span className="text-slate-500">Dedicated Margin: </span>
+                <span className="text-slate-500">Account {accountSlot} Margin: </span>
                 <span className="tabular-nums font-bold text-[#0a1622]">
                   {formatInr(availableMargin)}
                 </span>
@@ -156,15 +173,21 @@ export function DedicatedBrokerBox({
               >
                 Refresh Margin
               </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleDisconnect()}
-                className="rounded-xl border border-red-600 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
-              >
-                Disconnect
-              </button>
+              {!isMainAccountSlot && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleDisconnect()}
+                  className="rounded-xl border border-red-600 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  Disconnect
+                </button>
+              )}
             </>
+          ) : isMainAccountSlot ? (
+            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+              Connect via Zebu Account tab
+            </span>
           ) : (
             <button
               type="button"
@@ -172,7 +195,7 @@ export function DedicatedBrokerBox({
               onClick={() => setShowForm((v) => !v)}
               className="rounded-xl bg-[#091e2a] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0e2d3f] disabled:opacity-50"
             >
-              {showForm ? 'Close Form' : 'Connect Account'}
+              {showForm ? 'Close Form' : `Connect Account ${accountSlot}`}
             </button>
           )}
         </div>
@@ -293,6 +316,108 @@ export function DedicatedBrokerBox({
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+interface MultiAccountBrokerPanelProps {
+  strategyId: ManagedStrategyId;
+  strategyName: string;
+  accounts: DedicatedBrokerStatus[];
+  onChanged: () => void;
+}
+
+/**
+ * 4-Account Parallel Zebu MYNT Account Selector & Connection Panel.
+ * Reuses the exact DedicatedBrokerBox UI for Account 1, Account 2, Account 3, and Account 4
+ * without changing the overall layout or design system.
+ */
+export function MultiAccountBrokerPanel({
+  strategyId,
+  strategyName,
+  accounts,
+  onChanged,
+}: MultiAccountBrokerPanelProps) {
+  const [activeSlot, setActiveSlot] = useState<1 | 2 | 3 | 4>(1);
+
+  const slots: DedicatedBrokerStatus[] = ([1, 2, 3, 4] as const).map((slot) => {
+    const found = accounts.find((a) => (a.accountSlot ?? 1) === slot);
+    return (
+      found ?? {
+        strategyId,
+        accountSlot: slot,
+        broker_name: `zebu_strategy_${strategyId.toLowerCase()}${slot === 1 ? '' : `_${slot}`}`,
+        broker_connected: false,
+        broker_user_id_masked: null,
+        available_margin: '0.00',
+        expires_at: null,
+      }
+    );
+  });
+
+  const connectedCount = slots.filter((s) => s.broker_connected).length;
+  const totalMargin = slots.reduce(
+    (sum, s) => sum + (s.broker_connected ? Number(s.available_margin || 0) : 0),
+    0
+  );
+  const selected = slots.find((s) => (s.accountSlot ?? 1) === activeSlot) ?? slots[0];
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-white/90 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-extrabold text-[#0a1622]">
+            {strategyName} · Parallel Zebu Accounts ({connectedCount}/4 Connected)
+          </span>
+          <span className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#0a1622]">
+            Combined Margin: {formatInr(totalMargin.toFixed(2))}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {slots.map((s) => {
+            const slotNum = (s.accountSlot ?? 1) as 1 | 2 | 3 | 4;
+            const isActive = activeSlot === slotNum;
+            return (
+              <button
+                key={slotNum}
+                type="button"
+                onClick={() => setActiveSlot(slotNum)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                  isActive
+                    ? 'border-[#091e2a] bg-[#091e2a] text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    s.broker_connected ? 'bg-emerald-400' : 'bg-slate-300'
+                  }`}
+                />
+                <span>Account {slotNum}</span>
+                {s.broker_connected && s.broker_user_id_masked && (
+                  <span className={`text-[10px] ${isActive ? 'text-sky-200' : 'text-slate-500'}`}>
+                    ({s.broker_user_id_masked})
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <DedicatedBrokerBox
+        key={`${strategyId}:${activeSlot}`}
+        strategyId={strategyId}
+        strategyName={strategyName}
+        accountSlot={activeSlot}
+        isMainAccountSlot={strategyId === 'SENSEX_SQUEEZE' && activeSlot === 1}
+        brokerConnected={Boolean(selected.broker_connected)}
+        brokerUserIdMasked={selected.broker_user_id_masked ?? null}
+        availableMargin={selected.available_margin ?? '0.00'}
+        expiresAt={selected.expires_at ?? null}
+        onChanged={onChanged}
+      />
     </div>
   );
 }
