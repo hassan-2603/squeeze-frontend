@@ -16,7 +16,7 @@ export interface IstClock {
   second: number;
 }
 
-export type ManagedStrategyId = 'SENSEX_SQUEEZE' | 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY';
+export type ManagedStrategyId = 'SENSEX_SQUEEZE' | 'NIFTY_INTRADAY';
 
 export interface PerStrategyConfig {
   enabled: boolean;
@@ -150,10 +150,6 @@ export interface DashboardData {
       symbol: string;
       ltp: string | null;
       open: string | null;
-      prevDayHigh: string | null;
-      prevDayLow: string | null;
-      isExpiryDay: boolean;
-      nearestExpiryDate: string | null;
     };
     nifty: {
       exchange: string;
@@ -365,7 +361,6 @@ export interface SettingsResponse {
     strategyConfirmations: Record<string, unknown>;
     strategyConfigs?: {
       SENSEX_SQUEEZE: PerStrategyConfig;
-      SENSEX_EXPIRY: PerStrategyConfig;
       NIFTY_INTRADAY: PerStrategyConfig;
     };
   };
@@ -375,7 +370,6 @@ export interface SettingsResponse {
     lastMarginSyncAt: string | null;
   };
   dedicatedBrokers?: {
-    SENSEX_EXPIRY: DedicatedBrokerStatus;
     NIFTY_INTRADAY: DedicatedBrokerStatus;
   };
   multiAccountBrokers?: Record<ManagedStrategyId, DedicatedBrokerStatus[]>;

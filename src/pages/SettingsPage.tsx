@@ -23,7 +23,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
   const [form, setForm] = useState<SettingsResponse['config'] | null>(null);
   const [pctInputs, setPctInputs] = useState<Record<ManagedStrategyId, string>>({
     SENSEX_SQUEEZE: '10',
-    SENSEX_EXPIRY: '10',
     NIFTY_INTRADAY: '10',
   });
   const [previewStrategy, setPreviewStrategy] = useState<ManagedStrategyId>('SENSEX_SQUEEZE');
@@ -40,7 +39,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
     setForm(res.config);
     setPctInputs({
       SENSEX_SQUEEZE: String(res.config.capitalPercent ?? 10),
-      SENSEX_EXPIRY: String(res.config.strategyConfigs?.SENSEX_EXPIRY?.capitalPercent ?? 10),
       NIFTY_INTRADAY: String(res.config.strategyConfigs?.NIFTY_INTRADAY?.capitalPercent ?? 10),
     });
   };
@@ -62,7 +60,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
     }
   };
 
-  const getStratCfg = (sid: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY'): PerStrategyConfig => {
+  const getStratCfg = (sid: 'NIFTY_INTRADAY'): PerStrategyConfig => {
     return (
       form?.strategyConfigs?.[sid] ?? {
         enabled: false,
@@ -75,7 +73,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
   };
 
   const updateStratCfg = (
-    sid: 'SENSEX_EXPIRY' | 'NIFTY_INTRADAY',
+    sid: 'NIFTY_INTRADAY',
     patch: Partial<PerStrategyConfig>
   ) => {
     if (!form) return;
@@ -87,7 +85,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         capitalPercent: form.capitalPercent,
         strikeCount: form.multiStrikeEnabled ? form.strikeCount : 1,
       },
-      SENSEX_EXPIRY: getStratCfg('SENSEX_EXPIRY'),
       NIFTY_INTRADAY: getStratCfg('NIFTY_INTRADAY'),
     };
     setForm({
@@ -146,10 +143,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
       return Math.min(100, Math.max(0.01, n));
     };
     const sqPct = parsePct('SENSEX_SQUEEZE', Number(form.capitalPercent));
-    const sxCfg = {
-      ...getStratCfg('SENSEX_EXPIRY'),
-      capitalPercent: parsePct('SENSEX_EXPIRY', getStratCfg('SENSEX_EXPIRY').capitalPercent),
-    };
     const nfCfg = {
       ...getStratCfg('NIFTY_INTRADAY'),
       capitalPercent: parsePct('NIFTY_INTRADAY', getStratCfg('NIFTY_INTRADAY').capitalPercent),
@@ -174,7 +167,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
             capitalPercent: sqPct,
             strikeCount: Number(form.multiStrikeEnabled ? form.strikeCount : 1),
           },
-          SENSEX_EXPIRY: sxCfg,
           NIFTY_INTRADAY: nfCfg,
         },
       });
@@ -461,7 +453,6 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
                 className="rounded-md border border-sky-200 bg-white px-2.5 py-1 text-xs text-black"
               >
                 <option value="SENSEX_SQUEEZE">SENSEX Squeeze</option>
-                <option value="SENSEX_EXPIRY">SENSEX Expiry</option>
                 <option value="NIFTY_INTRADAY">NIFTY Intraday</option>
               </select>
               <select
@@ -627,17 +618,12 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
         }}
       />
 
-      {/* SECTION D & E – Additional Strategies (% of Margin + Strike Count) */}
+      {/* SECTION D – NIFTY Intraday (% of Margin + Strike Count) */}
       {(
         [
           {
-            id: 'SENSEX_EXPIRY' as const,
-            title: 'Section D — SENSEX Intraday (Expiry Days Only)',
-            desc: 'Expiry days only • 09:16–14:00 Prev High/Low breakout • 20% SL • +50% Breakeven • No Target • 15:15 Exit',
-          },
-          {
             id: 'NIFTY_INTRADAY' as const,
-            title: 'Section E — NIFTY Intraday (Every Day)',
+            title: 'Section D — NIFTY Intraday (Every Day)',
             desc: 'Every day • 11:30 IST ±0.2% vs 09:15 Open • 20% SL • +50% Breakeven • +200% Target • 15:15 Exit',
           },
         ] as const
@@ -653,7 +639,7 @@ export function SettingsPage({ onConfigSaved }: { onConfigSaved: () => void }) {
           <div key={item.id} className="space-y-3">
             <MultiAccountBrokerPanel
               strategyId={item.id}
-              strategyName={item.id === 'SENSEX_EXPIRY' ? 'SENSEX Expiry' : 'NIFTY Intraday'}
+              strategyName="NIFTY Intraday"
               accounts={slotList}
               onChanged={() => {
                 void loadSettings();

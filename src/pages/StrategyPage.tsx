@@ -68,13 +68,6 @@ const STRATEGY_TABS: Array<{
     sourceLabel: 'PnL_Dashboard_Nov2026.html',
   },
   {
-    id: 'SENSEX_EXPIRY',
-    badge: 'SX',
-    shortName: 'SENSEX Expiry',
-    subtitle: 'Expiry days only · Prev High/Low breakout',
-    sourceLabel: 'Strategy_Report (1).html → Unique System (SX)',
-  },
-  {
     id: 'NIFTY_INTRADAY',
     badge: 'NF',
     shortName: 'NIFTY Intraday',
@@ -413,14 +406,10 @@ export function StrategyPage() {
                       ...(selectedId === 'SENSEX_SQUEEZE'
                         ? ([['ISL', 'Back Inside Range (ISL)']] as Array<[LedgerFilter, string]>)
                         : []),
-                      ...(selectedId !== 'SENSEX_EXPIRY'
-                        ? ([
-                            [
-                              'TGT',
-                              selectedId === 'NIFTY_INTRADAY' ? 'Target (+200%)' : 'Target (+100%)',
-                            ],
-                          ] as Array<[LedgerFilter, string]>)
-                        : []),
+                      [
+                        'TGT',
+                        selectedId === 'NIFTY_INTRADAY' ? 'Target (+200%)' : 'Target (+90%)',
+                      ],
                       ['time', '3:15 PM Exit'],
                       ['CE', 'CE'],
                       ['PE', 'PE'],
@@ -451,9 +440,7 @@ export function StrategyPage() {
                         <th className="px-3 py-2.5">Date</th>
                         <th className="px-3 py-2.5">Expiry</th>
                         {selectedId !== 'NIFTY_INTRADAY' && (
-                          <th className="px-3 py-2.5">
-                            {selectedId === 'SENSEX_EXPIRY' ? 'Prev High / Low' : 'Squeeze Range'}
-                          </th>
+                          <th className="px-3 py-2.5">Squeeze Range</th>
                         )}
                         <th className="px-3 py-2.5">Sig → Entry</th>
                         <th className="px-3 py-2.5">Spot</th>

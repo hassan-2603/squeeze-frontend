@@ -27,7 +27,6 @@ function darkPnlColor(val: string | number | null | undefined): string {
 
 const STRATEGY_BADGE: Record<ManagedStrategyId, string> = {
   SENSEX_SQUEEZE: 'SQ',
-  SENSEX_EXPIRY: 'SX',
   NIFTY_INTRADAY: 'NF',
 };
 
@@ -280,43 +279,16 @@ export function DashboardPage({ data, onRefresh }: Props) {
                     <div className="tabular-nums text-2xl font-extrabold tracking-tight text-white">
                       {formatIndexPrice(data.markets?.sensex.ltp ?? data.kpis.indexLtp)}
                     </div>
-                    <div className="mt-1 text-xs">
-                      {data.markets?.sensex.isExpiryDay ? (
-                        <span className="font-semibold text-emerald-400">
-                          Today is Expiry ({data.markets.sensex.nearestExpiryDate})
-                        </span>
-                      ) : (
-                        <span className="text-sky-200/70">
-                          Next Expiry: {data.markets?.sensex.nearestExpiryDate ?? '—'}
-                        </span>
-                      )}
-                    </div>
                   </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-3">
+                <div className="mt-5 grid grid-cols-1 gap-3">
                   <div className="ocean-inner px-3.5 py-2.5">
                     <div className="text-[10px] font-semibold tracking-wider text-sky-200/65 uppercase">
                       09:15 Open
                     </div>
                     <div className="tabular-nums mt-1 text-sm font-bold text-white">
                       {formatIndexPrice(data.markets?.sensex.open ?? data.kpis.openingReference)}
-                    </div>
-                  </div>
-                  <div className="ocean-inner px-3.5 py-2.5">
-                    <div className="text-[10px] font-semibold tracking-wider text-sky-200/65 uppercase">
-                      Prev High
-                    </div>
-                    <div className="tabular-nums mt-1 text-sm font-bold text-emerald-400">
-                      {formatIndexPrice(data.markets?.sensex.prevDayHigh)}
-                    </div>
-                  </div>
-                  <div className="ocean-inner px-3.5 py-2.5">
-                    <div className="text-[10px] font-semibold tracking-wider text-sky-200/65 uppercase">
-                      Prev Low
-                    </div>
-                    <div className="tabular-nums mt-1 text-sm font-bold text-rose-400">
-                      {formatIndexPrice(data.markets?.sensex.prevDayLow)}
                     </div>
                   </div>
                 </div>
@@ -491,7 +463,7 @@ export function DashboardPage({ data, onRefresh }: Props) {
             </div>
           </div>
 
-          {/* Dedicated Zebu MYNT QuickAuth Account Box (ONLY for SENSEX_EXPIRY & NIFTY_INTRADAY) */}
+          {/* Dedicated Zebu MYNT QuickAuth Account Box (for NIFTY_INTRADAY) */}
           <MultiAccountBrokerPanel
             strategyId={selectedStrategy.id}
             strategyName={selectedStrategy.shortName}
